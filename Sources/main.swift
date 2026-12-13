@@ -1,7 +1,7 @@
 import Cocoa
 import UniformTypeIdentifiers
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemValidation {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemValidation, NSWindowDelegate {
     private var window: NSWindow?
     private var root: CozyRootView?
     private let recent = RecentFiles()
@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
+        Prefs.register()
         buildMenu()
 
         let root = CozyRootView(frame: NSRect(x: 0, y: 0, width: 980, height: 680))
@@ -19,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         window.minSize = NSSize(width: 760, height: 540)
         window.collectionBehavior.insert(.fullScreenPrimary)
         window.contentView = root
+        window.delegate = self
         window.setFrameAutosaveName("CozyMainWindow")
         if !window.setFrameUsingName("CozyMainWindow") { window.center() }
         window.makeKeyAndOrderFront(nil)
@@ -73,6 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         recentMenu.delegate = self
         recentItem.submenu = recentMenu
         file.addItem(recentItem)
+        file.addItem(item("Back to Continue Watching", #selector(closeVideo), "\u{8}"))
         file.addItem(.separator())
         file.addItem(NSMenuItem(title: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"))
         add(file, to: main)
@@ -94,9 +97,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         }
         speedItem.submenu = speedMenu
         playback.addItem(speedItem)
+        playback.addItem(.separator())
+        playback.addItem(item("Next Video in Folder", #selector(playNextInFolder), arrow(NSRightArrowFunctionKey), [.command]))
+        playback.addItem(item("Play Next Episode Automatically", #selector(toggleAutoNext), "", []))
         add(playback, to: main)
 
+        let subtitles = NSMenu(title: "Subtitles")
+        subtitles.addItem(item("Choose Subtitle File…", #selector(chooseSubtitles), "s", [.command, .shift]))
+        subtitles.addItem(item("Subtitles Off", #selector(subtitlesOff), "", []))
+        subtitles.addItem(.separator())
+        subtitles.addItem(item("Bigger Subtitles", #selector(biggerSubtitles), "+", [.command, .shift]))
+        subtitles.addItem(item("Smaller Subtitles", #selector(smallerSubtitles), "-", [.command, .shift]))
+        add(subtitles, to: main)
+
         let view = NSMenu(title: "View")
+        view.addItem(item("Dim the Room While Playing", #selector(toggleDim), "", []))
+        view.addItem(item("Room Light Follows the Picture", #selector(toggleRoomLight), "", []))
+        view.addItem(.separator())
         view.addItem(NSMenuItem(title: "Enter Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f"))
         view.items.last?.keyEquivalentModifierMask = [.command, .control]
         add(view, to: main)
@@ -136,8 +153,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     }
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
-        let playbackActions: [Selector] = [#selector(togglePlay), #selector(skipBack), #selector(skipForward)]
+        let playbackActions: [Selector] = [#selector(togglePlay), #selector(skipBack), #selector(skipForward),
+                                           #selector(closeVideo), #selector(chooseSubtitles)]
         if let action = menuItem.action, playbackActions.contains(action) { return root?.hasVideo ?? false }
+        switch menuItem.action {
+        case #selector(playNextInFolder): return root?.hasNextInFolder ?? false
+        case #selector(subtitlesOff):
+            menuItem.state = root?.subtitleFile == nil ? .on : .off
+            return root?.hasVideo ?? false
+        case #selector(toggleDim): menuItem.state = Prefs.flag(Prefs.dimRoom) ? .on : .off
+        case #selector(toggleRoomLight):
+            menuItem.state = Prefs.flag(Prefs.roomLight) ? .on : .off
+            return Prefs.flag(Prefs.dimRoom)
+        case #selector(toggleAutoNext): menuItem.state = Prefs.flag(Prefs.autoNext) ? .on : .off
+        default: break
+        }
         if menuItem.action == #selector(chooseSpeed(_:)) {
             menuItem.state = Playback.speeds[menuItem.tag] == (root?.speed ?? 1) ? .on : .off
         }
@@ -148,7 +178,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
     @objc private func showAbout() {
         NSApp.orderFrontStandardAboutPanel(options: [
-            .credits: NSAttributedString(string: "A small video player with a painted room around it. It only opens files on this Mac.",
+            .credits: NSAttributedString(string: "A video player with a painted room around it. The lights go down while you watch. It only opens files on this Mac.",
                                          attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.labelColor]),
         ])
     }
@@ -164,11 +194,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     @objc private func volumeUp() { root?.volumeUp() }
     @objc private func volumeDown() { root?.volumeDown() }
     @objc private func chooseSpeed(_ sender: NSMenuItem) { root?.setSpeed(Playback.speeds[sender.tag]) }
+    @objc private func closeVideo() { root?.closeVideo() }
+    @objc private func playNextInFolder() { root?.playNextInFolder() }
+    @objc private func toggleAutoNext() { Prefs.toggle(Prefs.autoNext) }
+    @objc private func toggleDim() { Prefs.toggle(Prefs.dimRoom); root?.preferencesChanged() }
+    @objc private func toggleRoomLight() { Prefs.toggle(Prefs.roomLight); root?.preferencesChanged() }
+    @objc private func chooseSubtitles() { root?.chooseSubtitleFile() }
+    @objc private func subtitlesOff() { root?.subtitlesOff() }
+    @objc private func biggerSubtitles() { root?.changeSubtitleSize(by: 0.1) }
+    @objc private func smallerSubtitles() { root?.changeSubtitleSize(by: -0.1) }
+
+    func windowWillEnterFullScreen(_ notification: Notification) { root?.setFullScreen(true) }
+    func windowWillExitFullScreen(_ notification: Notification) { root?.setFullScreen(false) }
 }
 
 /// Writes a picture of the window to a PNG without opening it: `--snapshot out.png [--evening]`.
 func writeSnapshot(to path: String, evening: Bool) -> Int32 {
     _ = NSApplication.shared
+    Prefs.register()
     let view = CozyRootView(frame: NSRect(x: 0, y: 0, width: 980, height: 680))
     view.appearance = NSAppearance(named: evening ? .darkAqua : .aqua)
     guard let data = view.pngSnapshot() else {

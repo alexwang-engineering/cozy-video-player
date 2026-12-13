@@ -65,6 +65,45 @@ enum SelfTest {
         recent.clear()
         check(recent.paths.isEmpty, "recent list can be cleared")
 
+
+        // Time left
+        check(timeLeftLabel(position: 600, duration: 2000) == "23 min left", "minutes left")
+        check(timeLeftLabel(position: 0, duration: 3900) == "1 hr 5 min left", "hours and minutes left")
+        check(timeLeftLabel(position: 3570, duration: 3600) == "Under a minute left", "last minute")
+        check(timeLeftLabel(position: 723, duration: 0) == "Stopped at 12:03", "unknown length")
+        check(stableKey("/a/b.mp4") == stableKey("/a/b.mp4") && stableKey("/a/b.mp4") != stableKey("/a/c.mp4"), "stable key")
+
+        // Continue watching
+        let shelfStore = ResumeStore(defaults: defaults)
+        shelfStore.save(position: 100, duration: 1000, for: URL(fileURLWithPath: "/tmp/old.mp4"), now: Date(timeIntervalSince1970: 1_000_000))
+        shelfStore.save(position: 200, duration: 1000, for: URL(fileURLWithPath: "/tmp/new.mp4"), now: Date(timeIntervalSince1970: 2_000_000))
+        let shelf = shelfStore.entries()
+        check(shelf.first?.path == "/tmp/new.mp4" && shelf.first?.duration == 1000, "most recent video comes first, with its length")
+
+        // Next episode
+        let folder = ["Show S01E10.mp4", "Show S01E2.mp4", "Show S01E1.mp4", "notes.txt", ".hidden.mp4", "cover.jpg"]
+        check(Series.next(after: "Show S01E1.mp4", in: folder) == "Show S01E2.mp4", "episode 2 follows episode 1")
+        check(Series.next(after: "Show S01E2.mp4", in: folder) == "Show S01E10.mp4", "episode 10 follows episode 2, not 1")
+        check(Series.next(after: "Show S01E10.mp4", in: folder) == nil, "nothing after the last episode")
+
+        // Subtitles
+        let srt = "1\r\n00:00:01,000 --> 00:00:03,500\r\n<i>Hello</i> there\r\n\r\n2\r\n00:00:04,000 --> 00:00:05,000\r\nSecond line\r\nand more\r\n"
+        let cues = Subtitles.parse(srt)
+        check(cues.count == 2, "two cues read from an srt file")
+        check(cues.first == SubtitleCue(start: 1, end: 3.5, text: "Hello there"), "times and tags handled")
+        check(Subtitles.cue(at: 2, in: cues)?.text == "Hello there", "cue shown inside its time")
+        check(Subtitles.cue(at: 3.7, in: cues) == nil, "nothing shown between cues")
+        check(Subtitles.cue(at: 4.5, in: cues)?.text == "Second line\nand more", "two-line cue")
+        let vtt = "WEBVTT\n\n00:01.000 --> 00:02.000 align:start\n{\\an8}Top\n"
+        check(Subtitles.parse(vtt).first == SubtitleCue(start: 1, end: 2, text: "Top"), "vtt file with settings")
+        let chinese = "1\n00:00:01,000 --> 00:00:02,000\n你好\n"
+        let gb = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(CFStringEncodings.GB_18030_2000.rawValue)))
+        if let data = chinese.data(using: gb) {
+            check(Subtitles.decode(data).map(Subtitles.parse)?.first?.text == "你好", "Chinese subtitles saved as GB18030")
+        } else {
+            check(false, "could not make a GB18030 sample")
+        }
+
         print(failures == 0 ? "Self-test passed." : "Self-test failed: \(failures) problem(s).")
         return failures == 0 ? 0 : 1
     }

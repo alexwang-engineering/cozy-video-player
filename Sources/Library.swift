@@ -11,7 +11,11 @@ enum VideoKind {
     static let all: Set<String> = wellSupported.union(mayWork)
 
     static func isVideo(_ url: URL) -> Bool {
-        url.isFileURL && all.contains(url.pathExtension.lowercased())
+        url.isFileURL && isVideoName(url.lastPathComponent)
+    }
+
+    static func isVideoName(_ name: String) -> Bool {
+        !name.hasPrefix(".") && all.contains((name as NSString).pathExtension.lowercased())
     }
 }
 
@@ -45,11 +49,39 @@ func formatTime(_ seconds: Double) -> String {
     return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
 }
 
+/// "23 min left", "1 hr 5 min left", "Under a minute left". Without a known length: "Stopped at 12:03".
+func timeLeftLabel(position: Double, duration: Double) -> String {
+    guard duration.isFinite, duration > 0, position.isFinite else { return "Stopped at \(formatTime(position))" }
+    let left = max(0, duration - position)
+    if left < 60 { return "Under a minute left" }
+    let minutes = Int((left / 60).rounded())
+    if minutes < 60 { return "\(minutes) min left" }
+    let h = minutes / 60, m = minutes % 60
+    return m == 0 ? "\(h) hr left" : "\(h) hr \(m) min left"
+}
+
+/// A short key that stays the same between launches (Swift's own hashValue changes every launch).
+func stableKey(_ text: String) -> String {
+    var hash: UInt64 = 0xcbf29ce484222325
+    for byte in text.utf8 {
+        hash ^= UInt64(byte)
+        hash &*= 0x100000001b3
+    }
+    return String(hash, radix: 16)
+}
+
 /// Remembers where each video was stopped, so it can carry on from there.
 struct ResumeStore {
     static let key = "resumePositions"
     static let limit = 200
     let defaults: UserDefaults
+
+    struct Entry: Equatable {
+        let path: String
+        let position: Double
+        let duration: Double
+        let savedAt: Double
+    }
 
     init(defaults: UserDefaults = .standard) { self.defaults = defaults }
 
@@ -70,7 +102,7 @@ struct ResumeStore {
     func save(position: Double, duration: Double, for url: URL, now: Date = Date()) {
         var entries = table
         if Self.isWorthKeeping(position: position, duration: duration) {
-            entries[url.path] = ["position": position, "savedAt": now.timeIntervalSince1970]
+            entries[url.path] = ["position": position, "duration": duration, "savedAt": now.timeIntervalSince1970]
         } else {
             entries[url.path] = nil
         }
@@ -85,6 +117,15 @@ struct ResumeStore {
         var entries = table
         entries[url.path] = nil
         defaults.set(entries, forKey: Self.key)
+    }
+
+    /// Unfinished videos, most recently watched first.
+    func entries() -> [Entry] {
+        table.compactMap { path, values in
+            guard let position = values["position"] else { return nil }
+            return Entry(path: path, position: position, duration: values["duration"] ?? 0, savedAt: values["savedAt"] ?? 0)
+        }
+        .sorted { $0.savedAt > $1.savedAt }
     }
 }
 
@@ -105,4 +146,134 @@ struct RecentFiles {
     }
 
     func clear() { defaults.removeObject(forKey: Self.key) }
+}
+
+/// The next episode: the next video in the same folder, in the order Finder shows them.
+enum Series {
+    static func next(after current: String, in names: [String]) -> String? {
+        let videos = names.filter(VideoKind.isVideoName)
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        guard let index = videos.firstIndex(of: current), index + 1 < videos.count else { return nil }
+        return videos[index + 1]
+    }
+
+    static func next(after url: URL) -> URL? {
+        let folder = url.deletingLastPathComponent()
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path),
+              let name = next(after: url.lastPathComponent, in: names) else { return nil }
+        return folder.appendingPathComponent(name)
+    }
+}
+
+struct SubtitleCue: Equatable {
+    let start: Double
+    let end: Double
+    let text: String
+}
+
+/// Reads .srt and .vtt subtitle files.
+enum Subtitles {
+    static let extensions: Set<String> = ["srt", "vtt"]
+
+    /// Turns the bytes of a subtitle file into text, trying the encodings subtitle files are usually saved in.
+    static func decode(_ data: Data) -> String? {
+        if data.starts(with: [0xEF, 0xBB, 0xBF]) { return String(data: data.dropFirst(3), encoding: .utf8) }
+        if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]) { return String(data: data, encoding: .utf16) }
+        if let text = String(data: data, encoding: .utf8) { return text }
+        let gb18030 = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(
+            CFStringEncoding(CFStringEncodings.GB_18030_2000.rawValue)))
+        if let text = String(data: data, encoding: gb18030) { return text }
+        return String(data: data, encoding: .windowsCP1252)
+    }
+
+    static func parse(_ text: String) -> [SubtitleCue] {
+        let normalised = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
+        var cues: [SubtitleCue] = []
+        for block in normalised.components(separatedBy: "\n\n") {
+            let lines = block.components(separatedBy: "\n")
+                .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+            guard let timing = lines.firstIndex(where: { $0.contains("-->") }) else { continue }
+            let parts = lines[timing].components(separatedBy: "-->")
+            guard parts.count == 2, let start = time(parts[0]), let end = time(parts[1]), end > start else { continue }
+            let body = stripTags(lines[(timing + 1)...].joined(separator: "\n"))
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if !body.isEmpty { cues.append(SubtitleCue(start: start, end: end, text: body)) }
+        }
+        return cues.sorted { $0.start < $1.start }
+    }
+
+    /// "00:01:02,500" or "01:02.500", ignoring any cue settings after it.
+    static func time(_ raw: String) -> Double? {
+        let token = raw.trimmingCharacters(in: .whitespaces).split(separator: " ").first.map(String.init) ?? ""
+        let fields = token.replacingOccurrences(of: ",", with: ".").split(separator: ":").map(String.init)
+        guard (2...3).contains(fields.count) else { return nil }
+        var total = 0.0
+        for field in fields {
+            guard let value = Double(field) else { return nil }
+            total = total * 60 + value
+        }
+        return total
+    }
+
+    /// Removes <i>, <font …> and {\an8}-style tags.
+    static func stripTags(_ text: String) -> String {
+        var out = ""
+        var inside = false
+        for character in text {
+            if character == "<" || character == "{" { inside = true; continue }
+            if character == ">" || character == "}" { inside = false; continue }
+            if !inside { out.append(character) }
+        }
+        return out
+    }
+
+    /// The cue showing at a moment, if any.
+    static func cue(at time: Double, in cues: [SubtitleCue]) -> SubtitleCue? {
+        var low = 0, high = cues.count - 1, found = -1
+        while low <= high {
+            let mid = (low + high) / 2
+            if cues[mid].start <= time { found = mid; low = mid + 1 } else { high = mid - 1 }
+        }
+        var index = found
+        while index >= 0 && index >= found - 3 {
+            if cues[index].end > time { return cues[index] }
+            index -= 1
+        }
+        return nil
+    }
+
+    /// Subtitle files next to a video: "Film.srt", "Film.en.srt", "Film.zh.vtt".
+    static func sidecars(for video: URL) -> [URL] {
+        let folder = video.deletingLastPathComponent()
+        let base = video.deletingPathExtension().lastPathComponent
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) else { return [] }
+        return names
+            .filter { name in
+                extensions.contains((name as NSString).pathExtension.lowercased())
+                    && (name as NSString).deletingPathExtension.hasPrefix(base)
+            }
+            .sorted { $0.count < $1.count }
+            .map { folder.appendingPathComponent($0) }
+    }
+
+    static func load(_ url: URL) -> [SubtitleCue]? {
+        guard let data = try? Data(contentsOf: url), let text = decode(data) else { return nil }
+        let cues = parse(text)
+        return cues.isEmpty ? nil : cues
+    }
+}
+
+/// The user's choices, with their defaults.
+enum Prefs {
+    static let dimRoom = "dimRoomWhilePlaying"
+    static let roomLight = "roomLightFollowsVideo"
+    static let autoNext = "playNextAutomatically"
+    static let subtitleScale = "subtitleScale"
+
+    static func register() {
+        UserDefaults.standard.register(defaults: [dimRoom: true, roomLight: true, autoNext: true, subtitleScale: 1.0])
+    }
+
+    static func flag(_ key: String) -> Bool { UserDefaults.standard.bool(forKey: key) }
+    static func toggle(_ key: String) { UserDefaults.standard.set(!flag(key), forKey: key) }
 }

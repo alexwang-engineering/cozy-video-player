@@ -212,3 +212,58 @@ enum RoomPainter {
         NSBezierPath(rect: NSRect(x: base.x + 2, y: base.y + 21, width: 36, height: 5)).fill()
     }
 }
+
+/// Draws the room. It only redraws when the window changes size or the light changes,
+/// so playing a video costs nothing here.
+final class RoomCanvas: NSView {
+    var evening = false { didSet { if evening != oldValue { needsDisplay = true } } }
+
+    override func draw(_ dirtyRect: NSRect) {
+        RoomPainter.paint(in: bounds, evening: evening)
+    }
+}
+
+/// Light from the screen spilling onto the wall: a soft halo that hugs the frame's edges
+/// and takes the picture's colour. The frame itself covers the middle, so only the spill shows.
+final class GlowView: NSView {
+    private let halo = CALayer()
+    /// How far this view reaches past the frame on each side (left, top, right, bottom).
+    var reach = NSEdgeInsets(top: 130, left: 150, bottom: 110, right: 150) { didSet { needsLayout = true } }
+    var cornerRadius: CGFloat = 20 { didSet { needsLayout = true } }
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        wantsLayer = true
+        layer?.masksToBounds = false
+        halo.shadowOffset = .zero
+        halo.shadowRadius = 70
+        halo.shadowOpacity = 1
+        layer?.addSublayer(halo)
+        setColour(Palette.rgb(0xFFC56B), animated: false)
+        alphaValue = 0
+    }
+
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    override func layout() {
+        super.layout()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        halo.frame = bounds
+        // In a flipped-or-not layer the inner rectangle is the same: bottom inset is measured from y = 0.
+        let inner = CGRect(x: reach.left, y: reach.bottom,
+                           width: max(0, bounds.width - reach.left - reach.right),
+                           height: max(0, bounds.height - reach.top - reach.bottom))
+        halo.shadowPath = CGPath(roundedRect: inner.insetBy(dx: 8, dy: 8), cornerWidth: cornerRadius,
+                                 cornerHeight: cornerRadius, transform: nil)
+        CATransaction.commit()
+    }
+
+    func setColour(_ colour: NSColor, animated: Bool) {
+        CATransaction.begin()
+        CATransaction.setAnimationDuration(animated ? 0.8 : 0)
+        CATransaction.setDisableActions(!animated)
+        halo.shadowColor = colour.withAlphaComponent(0.85).cgColor
+        CATransaction.commit()
+    }
+}
