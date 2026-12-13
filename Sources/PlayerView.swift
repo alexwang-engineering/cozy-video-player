@@ -136,7 +136,8 @@ final class RootView: NSView {
 
         nextUp.layoutSubtreeIfNeeded()
         let panel = nextUp.fittingSize
-        nextUp.frame = NSRect(x: playerView.frame.maxX - panel.width - 24, y: playerView.frame.maxY - panel.height - 84,
+        // Top right of the picture: at the end of a video the system playback bar takes the bottom.
+        nextUp.frame = NSRect(x: playerView.frame.maxX - panel.width - 24, y: playerView.frame.minY + 24,
                               width: panel.width, height: panel.height)
         renderSubtitle(currentCueText)
     }
