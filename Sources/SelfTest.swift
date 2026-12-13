@@ -104,6 +104,37 @@ enum SelfTest {
             check(false, "could not make a GB18030 sample")
         }
 
+        // Tonight
+        check(Tonight.pointsPerMinute(longest: 10, width: 700) == 14, "short bars keep the full scale")
+        check(Tonight.pointsPerMinute(longest: 100, width: 700) == 7, "long bars shrink to fit the width")
+        var london = Calendar(identifier: .gregorian)
+        london.timeZone = TimeZone(identifier: "Europe/London")!
+        let evening = london.date(from: DateComponents(year: 2026, month: 12, day: 13, hour: 21, minute: 37))!
+        let marks = Tonight.halfHours(after: evening, within: 60, calendar: london).map { london.component(.minute, from: $0) }
+        check(marks == [0, 30], "half-hour marks after 21:37 are 22:00 and 22:30")
+        let onTheHour = london.date(from: DateComponents(year: 2026, month: 12, day: 13, hour: 22, minute: 0))!
+        check(Tonight.halfHours(after: onTheHour, within: 30, calendar: london).count == 1, "a mark exactly now is skipped")
+        check(Tonight.clock(evening.addingTimeInterval(7 * 60), locale: Locale(identifier: "en_GB")).hasPrefix("21:44"), "ends at 21:44")
+        check(Tonight.heading(at: evening, calendar: london) == "Tonight", "21:37 is tonight")
+        check(Tonight.heading(at: evening.addingTimeInterval(-6 * 3600), calendar: london) == "This afternoon", "15:37 is this afternoon")
+        check(Tonight.heading(at: evening.addingTimeInterval(4 * 3600), calendar: london) == "Tonight", "01:37 is still tonight")
+        check(Tonight.countLabel(1) == "1 video to finish" && Tonight.countLabel(4) == "4 videos to finish", "count wording")
+
+        // The same file reached through a symbolic link is one video, not two
+        let manager = FileManager.default
+        let base = manager.temporaryDirectory.appendingPathComponent("cozy-selftest-\(ProcessInfo.processInfo.processIdentifier)")
+        let real = base.appendingPathComponent("real"), link = base.appendingPathComponent("link")
+        try? manager.createDirectory(at: real, withIntermediateDirectories: true)
+        try? manager.createSymbolicLink(at: link, withDestinationURL: real)
+        manager.createFile(atPath: real.appendingPathComponent("a.mp4").path, contents: Data())
+        let linkStore = ResumeStore(defaults: UserDefaults(suiteName: "cozy-selftest-link")!)
+        linkStore.save(position: 100, duration: 1000, for: link.appendingPathComponent("a.mp4"))
+        check(linkStore.position(for: real.appendingPathComponent("a.mp4")) == 100, "position found through a linked folder")
+        linkStore.forget(real.appendingPathComponent("a.mp4"))
+        check(linkStore.entries().isEmpty, "forgetting by the real path removes it")
+        UserDefaults.standard.removePersistentDomain(forName: "cozy-selftest-link")
+        try? manager.removeItem(at: base)
+
         print(failures == 0 ? "Self-test passed." : "Self-test failed: \(failures) problem(s).")
         return failures == 0 ? 0 : 1
     }

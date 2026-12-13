@@ -95,16 +95,21 @@ struct ResumeStore {
         defaults.dictionary(forKey: Self.key) as? [String: [String: Double]] ?? [:]
     }
 
+    /// The same file can arrive as /tmp/… or /private/tmp/…, or through an alias folder; one key for all of them.
+    static func key(_ url: URL) -> String { url.resolvingSymlinksInPath().path }
+
     func position(for url: URL) -> Double? {
-        table[url.path]?["position"]
+        let entries = table
+        return (entries[Self.key(url)] ?? entries[url.path])?["position"]
     }
 
     func save(position: Double, duration: Double, for url: URL, now: Date = Date()) {
         var entries = table
+        entries[url.path] = nil
         if Self.isWorthKeeping(position: position, duration: duration) {
-            entries[url.path] = ["position": position, "duration": duration, "savedAt": now.timeIntervalSince1970]
+            entries[Self.key(url)] = ["position": position, "duration": duration, "savedAt": now.timeIntervalSince1970]
         } else {
-            entries[url.path] = nil
+            entries[Self.key(url)] = nil
         }
         if entries.count > Self.limit {
             let oldestFirst = entries.sorted { ($0.value["savedAt"] ?? 0) < ($1.value["savedAt"] ?? 0) }
@@ -116,6 +121,7 @@ struct ResumeStore {
     func forget(_ url: URL) {
         var entries = table
         entries[url.path] = nil
+        entries[Self.key(url)] = nil
         defaults.set(entries, forKey: Self.key)
     }
 
@@ -265,15 +271,65 @@ enum Subtitles {
 
 /// The user's choices, with their defaults.
 enum Prefs {
-    static let dimRoom = "dimRoomWhilePlaying"
     static let roomLight = "roomLightFollowsVideo"
     static let autoNext = "playNextAutomatically"
     static let subtitleScale = "subtitleScale"
 
     static func register() {
-        UserDefaults.standard.register(defaults: [dimRoom: true, roomLight: true, autoNext: true, subtitleScale: 1.0])
+        UserDefaults.standard.register(defaults: [roomLight: true, autoNext: true, subtitleScale: 1.0])
     }
 
     static func flag(_ key: String) -> Bool { UserDefaults.standard.bool(forKey: key) }
     static func toggle(_ key: String) { UserDefaults.standard.set(!flag(key), forKey: key) }
+}
+
+/// The arithmetic behind the Tonight screen: bars as long as the time left, drawn on a clock.
+enum Tonight {
+    /// Points per minute so the longest bar fits the width, but never more than `maximum`.
+    static func pointsPerMinute(longest minutes: Double, width: Double, maximum: Double = 14) -> Double {
+        guard minutes > 0, width > 0 else { return maximum }
+        return min(maximum, width / minutes)
+    }
+
+    /// The half-hour marks after `now` and up to `minutes` later (21:37 → 22:00, 22:30 …).
+    static func halfHours(after now: Date, within minutes: Double, calendar: Calendar = .current) -> [Date] {
+        guard minutes > 0 else { return [] }
+        let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: now)
+        var start = parts
+        start.minute = (parts.minute ?? 0) < 30 ? 30 : 0
+        guard var mark = calendar.date(from: start) else { return [] }
+        if (parts.minute ?? 0) >= 30 { mark = mark.addingTimeInterval(3600) }
+        if mark <= now { mark = mark.addingTimeInterval(1800) }
+        let end = now.addingTimeInterval(minutes * 60)
+        var marks: [Date] = []
+        while mark <= end && marks.count < 48 {
+            marks.append(mark)
+            mark = mark.addingTimeInterval(1800)
+        }
+        return marks
+    }
+
+    /// The clock time a video would end if started now, in the Mac's own time format (21:44 or 9:44 PM).
+    static func clock(_ date: Date, locale: Locale = .current) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.dateStyle = .none
+        formatter.timeStyle = .short
+        return formatter.string(from: date)
+    }
+
+    /// The screen's heading for the time of day: the app is made for the evening, but says so honestly.
+    static func heading(at date: Date, calendar: Calendar = .current) -> String {
+        let hour = calendar.component(.hour, from: date)
+        switch hour {
+        case 5..<12: return "This morning"
+        case 12..<17: return "This afternoon"
+        default: return "Tonight"
+        }
+    }
+
+    /// "4 videos to finish", "1 video to finish".
+    static func countLabel(_ count: Int) -> String {
+        count == 1 ? "1 video to finish" : "\(count) videos to finish"
+    }
 }

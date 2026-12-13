@@ -2,17 +2,17 @@ import AppKit
 import AVFoundation
 import CoreImage
 
-/// Reads the colour at the left and right edges of the picture four times a second,
-/// so the wall around the screen can glow with it.
+/// Takes a small, soft copy of the picture four times a second, so the window around the video
+/// can be filled with the picture's own light.
 final class AmbientSampler {
     private let output = AVPlayerItemVideoOutput(pixelBufferAttributes: [
         kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
     ])
     private weak var item: AVPlayerItem?
-    private let context = CIContext(options: [.cacheIntermediates: false])
-    private let sRGB = CGColorSpace(name: CGColorSpace.sRGB)
     private var timer: Timer?
-    var onColour: ((NSColor) -> Void)?
+    var onFrame: ((CGImage) -> Void)?
+
+    private static let context = CIContext(options: [.cacheIntermediates: false])
 
     func attach(to newItem: AVPlayerItem) {
         detach()
@@ -39,32 +39,74 @@ final class AmbientSampler {
     private func sample() {
         let time = output.itemTime(forHostTime: CACurrentMediaTime())
         guard output.hasNewPixelBuffer(forItemTime: time),
-              let buffer = output.copyPixelBuffer(forItemTime: time, itemTimeForDisplay: nil) else { return }
-        let image = CIImage(cvPixelBuffer: buffer)
+              let buffer = output.copyPixelBuffer(forItemTime: time, itemTimeForDisplay: nil),
+              let field = Self.field(from: CIImage(cvPixelBuffer: buffer)) else { return }
+        onFrame?(field)
+    }
+
+    /// A 96×54 blurred, slightly richer copy of a frame. Shown stretched over the whole window,
+    /// the smooth scaling does the rest of the softening at no cost.
+    static func field(from image: CIImage) -> CGImage? {
         let extent = image.extent
-        let strip = extent.width * 0.18
-        guard let left = average(image, CGRect(x: extent.minX, y: extent.minY, width: strip, height: extent.height)),
-              let right = average(image, CGRect(x: extent.maxX - strip, y: extent.minY, width: strip, height: extent.height))
-        else { return }
-        onColour?(Self.glow(red: (left.0 + right.0) / 2, green: (left.1 + right.1) / 2, blue: (left.2 + right.2) / 2))
+        guard extent.width > 0, extent.height > 0 else { return nil }
+        let small = image.transformed(by: CGAffineTransform(scaleX: 96 / extent.width, y: 54 / extent.height))
+        let target = CGRect(x: small.extent.minX, y: small.extent.minY, width: 96, height: 54)
+        let soft = small.clampedToExtent()
+            .applyingGaussianBlur(sigma: 4)
+            .applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 1.45, kCIInputBrightnessKey: -0.04])
+            .cropped(to: target)
+        return context.createCGImage(soft, from: target, format: .RGBA8, colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
     }
 
-    private func average(_ image: CIImage, _ rect: CGRect) -> (CGFloat, CGFloat, CGFloat)? {
-        guard let filter = CIFilter(name: "CIAreaAverage",
-                                    parameters: [kCIInputImageKey: image, kCIInputExtentKey: CIVector(cgRect: rect)]),
-              let result = filter.outputImage else { return nil }
-        var pixel = [UInt8](repeating: 0, count: 4)
-        context.render(result, toBitmap: &pixel, rowBytes: 4, bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
-                       format: .RGBA8, colorSpace: sRGB)
-        return (CGFloat(pixel[0]) / 255, CGFloat(pixel[1]) / 255, CGFloat(pixel[2]) / 255)
+    static func field(from image: CGImage) -> CGImage? {
+        field(from: CIImage(cgImage: image))
+    }
+}
+
+/// The window's background while a video is on: the picture's own light, stretched and softened,
+/// with a little shade at the bottom so the controls stay readable.
+final class LightField: NSView {
+    private let lightLayer = CALayer()
+    private let shade = CAGradientLayer()
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        wantsLayer = true
+        layer?.backgroundColor = NSColor.black.cgColor
+        lightLayer.contentsGravity = .resizeAspectFill
+        lightLayer.magnificationFilter = .linear
+        lightLayer.minificationFilter = .linear
+        lightLayer.opacity = 0.9
+        // Bottom first (layers count up from the bottom): shade under the controls and under the title.
+        shade.colors = [NSColor.black.withAlphaComponent(0.4).cgColor, NSColor.black.withAlphaComponent(0.05).cgColor,
+                        NSColor.black.withAlphaComponent(0.05).cgColor, NSColor.black.withAlphaComponent(0.45).cgColor]
+        shade.locations = [0, 0.3, 0.75, 1]
+        layer?.addSublayer(lightLayer)
+        layer?.addSublayer(shade)
     }
 
-    /// Light on a wall is softer than the picture: a little more colour, never black, never glaring.
-    static func glow(red: CGFloat, green: CGFloat, blue: CGFloat) -> NSColor {
-        let colour = NSColor(srgbRed: red, green: green, blue: blue, alpha: 1)
-        var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0, alpha: CGFloat = 0
-        colour.getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
-        return NSColor(hue: hue, saturation: min(1, saturation * 1.25),
-                       brightness: min(0.92, max(0.38, brightness * 1.2)), alpha: 1)
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    override func layout() {
+        super.layout()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        // A little larger than the window, so the softened edges of the copy never show.
+        lightLayer.frame = bounds.insetBy(dx: -bounds.width * 0.08, dy: -bounds.height * 0.08)
+        shade.frame = bounds
+        CATransaction.commit()
+    }
+
+    func show(_ image: CGImage?, animated: Bool) {
+        if animated {
+            let fade = CATransition()
+            fade.type = .fade
+            fade.duration = 0.6
+            lightLayer.add(fade, forKey: "fade")
+        }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        lightLayer.contents = image
+        CATransaction.commit()
     }
 }

@@ -16,16 +16,17 @@ so I can relax and pick up where I left off without hunting for files.
 - VLC: plays anything; looks dated on a Mac.
 - Infuse, Elmedia: libraries, streaming to TVs; paid.
 
-None of them treat watching as a place. That is the gap.
+None of them start from the question you actually have in the evening: what can I still finish tonight? That is the gap.
 
 ## What Cozy owns
-1. **A room that watches with you.** The player sits in a painted room. When a
-   video plays, the room's lights go down; the wall around the screen takes on
-   the colour of the picture, like a TV with bias lighting. Pause and the lights
-   come back up. Dark Mode turns the room to evening.
-2. **Continue watching.** The first thing you see is where you stopped: a frame
-   from that moment, the time left, one click to carry on. When an episode ends,
-   the next file in the folder is offered with a short countdown.
+1. **Tonight.** The first thing you see is the rest of your evening as a line:
+   every video you stopped part-way through is a bar from "now", as long as its
+   time left, with the clock time it would end. You see what you can finish
+   before bed, and one click carries on. When an episode ends, the next file in
+   the folder is offered with a short countdown.
+2. **The picture's light.** While a video plays there is nothing around it but
+   its own light: a soft, live copy of the frame fills the window. Pause and the
+   light dims and the words come back.
 3. **Subtitles that just appear.** A subtitle file next to the video (.srt or
    .vtt, any of the common encodings, Chinese included) is picked up by itself.
 
@@ -40,4 +41,4 @@ None of them treat watching as a place. That is the gap.
 
 ## How we know it worked
 - Someone opening it for the first time can play a video in under ten seconds.
-- On the second evening the first click is on a Continue watching card.
+- On the second evening the first click is on a row of the Tonight screen.

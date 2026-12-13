@@ -12,12 +12,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         Prefs.register()
         buildMenu()
 
-        let root = CozyRootView(frame: NSRect(x: 0, y: 0, width: 980, height: 680))
+        let root = CozyRootView(frame: NSRect(x: 0, y: 0, width: 1160, height: 740))
         let window = NSWindow(contentRect: root.frame,
-                              styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                               backing: .buffered, defer: false)
         window.title = "Cozy Video Player"
-        window.minSize = NSSize(width: 760, height: 540)
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.backgroundColor = Palette.skyDeep
+        window.minSize = NSSize(width: 820, height: 560)
         window.collectionBehavior.insert(.fullScreenPrimary)
         window.contentView = root
         window.delegate = self
@@ -75,7 +79,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         recentMenu.delegate = self
         recentItem.submenu = recentMenu
         file.addItem(recentItem)
-        file.addItem(item("Back to Continue Watching", #selector(closeVideo), "\u{8}"))
+        file.addItem(item("Back to Tonight", #selector(closeVideo), "\u{8}"))
         file.addItem(.separator())
         file.addItem(NSMenuItem(title: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"))
         add(file, to: main)
@@ -111,8 +115,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         add(subtitles, to: main)
 
         let view = NSMenu(title: "View")
-        view.addItem(item("Dim the Room While Playing", #selector(toggleDim), "", []))
-        view.addItem(item("Room Light Follows the Picture", #selector(toggleRoomLight), "", []))
+        view.addItem(item("Fill the Window with the Picture's Light", #selector(toggleRoomLight), "", []))
         view.addItem(.separator())
         view.addItem(NSMenuItem(title: "Enter Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f"))
         view.items.last?.keyEquivalentModifierMask = [.command, .control]
@@ -161,10 +164,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         case #selector(subtitlesOff):
             menuItem.state = root?.subtitleFile == nil ? .on : .off
             return root?.hasVideo ?? false
-        case #selector(toggleDim): menuItem.state = Prefs.flag(Prefs.dimRoom) ? .on : .off
-        case #selector(toggleRoomLight):
-            menuItem.state = Prefs.flag(Prefs.roomLight) ? .on : .off
-            return Prefs.flag(Prefs.dimRoom)
+        case #selector(toggleRoomLight): menuItem.state = Prefs.flag(Prefs.roomLight) ? .on : .off
         case #selector(toggleAutoNext): menuItem.state = Prefs.flag(Prefs.autoNext) ? .on : .off
         default: break
         }
@@ -178,7 +178,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
     @objc private func showAbout() {
         NSApp.orderFrontStandardAboutPanel(options: [
-            .credits: NSAttributedString(string: "A video player with a painted room around it. The lights go down while you watch. It only opens files on this Mac.",
+            .credits: NSAttributedString(string: "A video player for the evening. It shows what you can finish tonight, and while you watch, the picture\u{2019}s light fills the window. It only opens files on this Mac.",
                                          attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.labelColor]),
         ])
     }
@@ -197,7 +197,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     @objc private func closeVideo() { root?.closeVideo() }
     @objc private func playNextInFolder() { root?.playNextInFolder() }
     @objc private func toggleAutoNext() { Prefs.toggle(Prefs.autoNext) }
-    @objc private func toggleDim() { Prefs.toggle(Prefs.dimRoom); root?.preferencesChanged() }
     @objc private func toggleRoomLight() { Prefs.toggle(Prefs.roomLight); root?.preferencesChanged() }
     @objc private func chooseSubtitles() { root?.chooseSubtitleFile() }
     @objc private func subtitlesOff() { root?.subtitlesOff() }
@@ -212,8 +211,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 func writeSnapshot(to path: String, evening: Bool) -> Int32 {
     _ = NSApplication.shared
     Prefs.register()
-    let view = CozyRootView(frame: NSRect(x: 0, y: 0, width: 980, height: 680))
-    view.appearance = NSAppearance(named: evening ? .darkAqua : .aqua)
+    // `--evening` is still accepted; the app has one look now, the evening one.
+    _ = evening
+    let view = CozyRootView(frame: NSRect(x: 0, y: 0, width: 1160, height: 740))
     guard let data = view.pngSnapshot() else {
         print("Could not draw the window.")
         return 1
