@@ -1,0 +1,22 @@
+name: Build and self-test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the app and run the self-test
+        run: ./build.sh
+      - name: Draw the window without opening it
+        run: |
+          "build/Cozy Video Player.app/Contents/MacOS/CozyVideoPlayer" --snapshot /tmp/day.png
+          "build/Cozy Video Player.app/Contents/MacOS/CozyVideoPlayer" --snapshot /tmp/evening.png --evening

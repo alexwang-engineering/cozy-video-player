@@ -1,12 +1,2 @@
-node_modules/
-.venv/
-venv/
-__pycache__/
-dist/
 build/
-.next/
 .DS_Store
-.env
-.env.*
-.claude/
-.serena/
