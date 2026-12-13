@@ -116,3 +116,8 @@ it macOS may ask you to confirm: right-click the app and choose Open.
 - Formats are limited to what macOS can play (see above).
 - Styled subtitle formats (ASS/SSA) are not read.
 - A file that is moved or renamed starts from the beginning.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The film stills in `docs/` belong
+to their makers and stay under the Creative Commons licences named above.

@@ -170,4 +170,4 @@ else {
     fatalError("Could not render icon PNG")
 }
 
-try png.write(to: URL(fileURLWithPath: "/Users/wjl/Github/cozy_video_player/CozyIcon_1024.png"))
+try png.write(to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("CozyIcon_1024.png"))
