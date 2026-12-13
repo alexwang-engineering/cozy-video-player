@@ -1,4 +1,4 @@
-# Cozy Video Player: product brief
+# Tonight: product brief
 
 ## Who it is for
 Mac users who keep their own video files (downloaded series, home videos,
@@ -18,7 +18,7 @@ so I can relax and pick up where I left off without hunting for files.
 
 None of them start from the question you actually have in the evening: what can I still finish tonight? That is the gap.
 
-## What Cozy owns
+## What Tonight owns
 1. **Tonight.** The first thing you see is the rest of your evening as a line:
    every video you stopped part-way through is a bar from "now", as long as its
    time left, with the clock time it would end. You see what you can finish
@@ -30,7 +30,7 @@ None of them start from the question you actually have in the evening: what can 
 3. **Subtitles that just appear.** A subtitle file next to the video (.srt or
    .vtt, any of the common encodings, Chinese included) is picked up by itself.
 
-## What Cozy will not do
+## What Tonight will not do
 - Connect to the internet, collect data, or download anything.
 - Become a library manager or a streaming client.
 

@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 
 /// The whole window. Before a video: Tonight, the evening drawn as a line.
 /// While a video is on: the picture, with its own light filling the window around it.
-final class CozyRootView: NSView {
+final class RootView: NSView {
     let player = AVPlayer()
     private let sky = SkyView()
     private let tonight = TonightView()
@@ -80,11 +80,11 @@ final class CozyRootView: NSView {
         subtitleText.maximumNumberOfLines = 3
         subtitleText.isHidden = true
 
-        titleLabel.font = CozyType.text(15, .semibold)
+        titleLabel.font = Typeface.text(15, .semibold)
         titleLabel.textColor = Palette.rgb(0xFFFFFF, 0.82)
         titleLabel.alignment = .center
         titleLabel.lineBreakMode = .byTruncatingMiddle
-        infoLabel.font = CozyType.figures(13)
+        infoLabel.font = Typeface.figures(13)
         infoLabel.textColor = Palette.rgb(0xFFFFFF, 0.62)
         infoLabel.alignment = .center
         infoLabel.lineBreakMode = .byTruncatingTail
@@ -255,7 +255,7 @@ final class CozyRootView: NSView {
         noteTimer?.invalidate()
         noteTimer = nil
         idleTimer?.invalidate()
-        window?.title = "Cozy Video Player"
+        window?.title = "Tonight"
 
         tonight.reload(entries: message == nil ? resume.entries() : [], message: message)
         tonight.isHidden = false

@@ -24,3 +24,10 @@ So the build is:
 
 (Earlier round, 13 December 2026, morning: card 1 "room + Continue watching",
 chosen by Claude under the user's delegation "你自己设计"; superseded by this.)
+
+## Name (13 December 2026)
+
+Asked "把名字改改" (change the name). Offered Tonight, Afterglow, Nightlight and
+Bedtime (Dusk and Aurora were left out because Mac video players already use
+them). Her choice: **Tonight**. The icon was redrawn to match: the Tonight
+screen in miniature, an evening sky with the amber Now line and three bars.

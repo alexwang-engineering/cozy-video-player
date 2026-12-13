@@ -21,7 +21,7 @@ enum Palette {
     static let now = rgb(0xF5B65A)
 }
 
-enum CozyType {
+enum Typeface {
     static func serif(_ size: CGFloat, _ weight: NSFont.Weight = .regular) -> NSFont {
         let base = NSFont.systemFont(ofSize: size, weight: weight)
         guard let descriptor = base.fontDescriptor.withDesign(.serif) else { return base }

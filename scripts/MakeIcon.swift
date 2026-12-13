@@ -1,173 +1,79 @@
+// Draws the app icon and fills AppIcon.iconset with every size macOS needs.
+// Run from the project folder:  swift scripts/MakeIcon.swift
+//
+// The icon is the Tonight screen in miniature: an evening sky, the amber "Now" line,
+// and three bars as long as the time each video has left. The first bar is the one you would carry on with.
 import Cocoa
 
-let size = NSSize(width: 1024, height: 1024)
-let image = NSImage(size: size)
-
-func rect(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat) -> NSRect {
-    NSRect(x: x, y: y, width: width, height: height)
+func rgb(_ hex: UInt32, _ alpha: CGFloat = 1) -> NSColor {
+    NSColor(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
+            blue: CGFloat(hex & 0xFF) / 255, alpha: alpha)
 }
 
-func rounded(_ rect: NSRect, _ radius: CGFloat) -> NSBezierPath {
-    NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius)
-}
+func draw(pixels: Int) -> NSBitmapImageRep {
+    let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels, bitsPerSample: 8,
+                               samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+                               bytesPerRow: 0, bitsPerPixel: 0)!
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+    let scale = CGFloat(pixels) / 1024
+    NSGraphicsContext.current?.cgContext.scaleBy(x: scale, y: scale)
 
-func drawPetalFlower(center: NSPoint, petal: NSColor, core: NSColor, scale: CGFloat) {
-    petal.setFill()
-    for angle in stride(from: 0.0, to: 360.0, by: 72.0) {
-        let radians = angle * .pi / 180
-        NSBezierPath(ovalIn: rect(
-            center.x + cos(radians) * 18 * scale - 11 * scale,
-            center.y + sin(radians) * 18 * scale - 11 * scale,
-            22 * scale,
-            22 * scale
-        )).fill()
+    // The macOS icon grid: an 824-point rounded square with room for its shadow.
+    let tile = NSRect(x: 100, y: 100, width: 824, height: 824)
+    let shape = NSBezierPath(roundedRect: tile, xRadius: 185, yRadius: 185)
+    let shadow = NSShadow()
+    shadow.shadowColor = NSColor.black.withAlphaComponent(0.35)
+    shadow.shadowBlurRadius = 28
+    shadow.shadowOffset = NSSize(width: 0, height: -12)
+    NSGraphicsContext.saveGraphicsState()
+    shadow.set()
+    rgb(0x0B1426).setFill()
+    shape.fill()
+    NSGraphicsContext.restoreGraphicsState()
+
+    NSGraphicsContext.saveGraphicsState()
+    shape.addClip()
+    let sky = NSGradient(colors: [rgb(0x2A4272), rgb(0x142243), rgb(0x0A1224)], atLocations: [0, 0.5, 1], colorSpace: .sRGB)!
+    let corner = NSPoint(x: tile.minX + 180, y: tile.maxY)
+    sky.draw(fromCenter: corner, radius: 0, toCenter: corner, radius: 1050, options: [.drawsAfterEndingLocation])
+    for (x, y, r) in [(690.0, 800.0, 7.0), (775.0, 735.0, 5.0), (610.0, 760.0, 4.0)] {
+        rgb(0xE9EDF3, 0.55).setFill()
+        NSBezierPath(ovalIn: NSRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)).fill()
     }
-    core.setFill()
-    NSBezierPath(ovalIn: rect(center.x - 8 * scale, center.y - 8 * scale, 16 * scale, 16 * scale)).fill()
+
+    // Now, and the three bars that start from it.
+    let nowX: CGFloat = 318
+    let bars: [(y: CGFloat, length: CGFloat, colour: NSColor)] = [
+        (560, 420, rgb(0xE9EDF3)),
+        (430, 230, rgb(0xE9EDF3, 0.34)),
+        (300, 320, rgb(0xE9EDF3, 0.34)),
+    ]
+    for bar in bars {
+        bar.colour.setFill()
+        NSBezierPath(roundedRect: NSRect(x: nowX + 8, y: bar.y, width: bar.length, height: 74), xRadius: 37, yRadius: 37).fill()
+    }
+    rgb(0xF5B65A).setFill()
+    NSBezierPath(roundedRect: NSRect(x: nowX - 14, y: 240, width: 28, height: 470), xRadius: 14, yRadius: 14).fill()
+    NSGraphicsContext.restoreGraphicsState()
+
+    // A fine light edge so the icon holds on a dark Dock.
+    rgb(0xFFFFFF, 0.12).setStroke()
+    let edge = NSBezierPath(roundedRect: tile.insetBy(dx: 1.5, dy: 1.5), xRadius: 184, yRadius: 184)
+    edge.lineWidth = 3
+    edge.stroke()
+
+    NSGraphicsContext.restoreGraphicsState()
+    return rep
 }
 
-func drawLeaf(center: NSPoint, angle: CGFloat, color: NSColor, scale: CGFloat) {
-    let path = NSBezierPath(ovalIn: rect(center.x - 18 * scale, center.y - 8 * scale, 36 * scale, 16 * scale))
-    let transform = AffineTransform(translationByX: center.x, byY: center.y)
-    var rotate = AffineTransform()
-    rotate.rotate(byDegrees: angle)
-    let moveBack = AffineTransform(translationByX: -center.x, byY: -center.y)
-    path.transform(using: moveBack)
-    path.transform(using: rotate)
-    let moveForward = transform
-    path.transform(using: moveForward)
-    color.setFill()
-    path.fill()
+let folder = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("AppIcon.iconset")
+try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+for points in [16, 32, 128, 256, 512] {
+    for factor in [1, 2] {
+        let name = factor == 1 ? "icon_\(points)x\(points).png" : "icon_\(points)x\(points)@2x.png"
+        let data = draw(pixels: points * factor).representation(using: .png, properties: [:])!
+        try data.write(to: folder.appendingPathComponent(name))
+    }
 }
-
-image.lockFocus()
-
-let canvas = rect(0, 0, 1024, 1024)
-
-let iconShape = rounded(canvas.insetBy(dx: 42, dy: 42), 218)
-NSGradient(
-    starting: NSColor(calibratedRed: 1.00, green: 0.92, blue: 0.73, alpha: 1),
-    ending: NSColor(calibratedRed: 0.72, green: 0.30, blue: 0.15, alpha: 1)
-)?.draw(in: iconShape, angle: -42)
-
-NSColor(calibratedRed: 0.18, green: 0.10, blue: 0.06, alpha: 0.25).setStroke()
-iconShape.lineWidth = 22
-iconShape.stroke()
-
-// Soft sun/lamp glow behind the video screen.
-for radiusValue in stride(from: 720, through: 120, by: -70) {
-    let radius = CGFloat(radiusValue)
-    NSColor(calibratedRed: 1.0, green: 0.67, blue: 0.23, alpha: radius / 9000).setFill()
-    NSBezierPath(ovalIn: rect(682 - radius / 2, 292 - radius / 2, radius, radius)).fill()
-}
-
-// Tiny countryside window at the top, so the icon keeps the warm storybook feeling.
-let windowFrame = rounded(rect(182, 602, 660, 224), 68)
-NSColor(calibratedRed: 0.24, green: 0.14, blue: 0.08, alpha: 0.18).setFill()
-windowFrame.fill()
-
-let windowPane = rounded(rect(208, 626, 608, 176), 52)
-NSGradient(
-    starting: NSColor(calibratedRed: 0.55, green: 0.78, blue: 0.92, alpha: 1),
-    ending: NSColor(calibratedRed: 0.98, green: 0.79, blue: 0.49, alpha: 1)
-)?.draw(in: windowPane, angle: 90)
-
-let farHill = NSBezierPath()
-farHill.move(to: NSPoint(x: 208, y: 662))
-farHill.curve(
-    to: NSPoint(x: 816, y: 668),
-    controlPoint1: NSPoint(x: 370, y: 778),
-    controlPoint2: NSPoint(x: 620, y: 592)
-)
-farHill.line(to: NSPoint(x: 816, y: 626))
-farHill.line(to: NSPoint(x: 208, y: 626))
-farHill.close()
-NSColor(calibratedRed: 0.43, green: 0.63, blue: 0.32, alpha: 0.68).setFill()
-farHill.fill()
-
-let nearHill = NSBezierPath()
-nearHill.move(to: NSPoint(x: 208, y: 630))
-nearHill.curve(
-    to: NSPoint(x: 816, y: 642),
-    controlPoint1: NSPoint(x: 360, y: 706),
-    controlPoint2: NSPoint(x: 610, y: 576)
-)
-nearHill.line(to: NSPoint(x: 816, y: 626))
-nearHill.line(to: NSPoint(x: 208, y: 626))
-nearHill.close()
-NSColor(calibratedRed: 0.23, green: 0.43, blue: 0.24, alpha: 0.72).setFill()
-nearHill.fill()
-
-// Main video player, deliberately bold so the Desktop icon is readable.
-let screenShadow = rounded(rect(172, 206, 680, 396), 92)
-NSColor(calibratedRed: 0.13, green: 0.07, blue: 0.04, alpha: 0.24).setFill()
-screenShadow.fill()
-
-let screen = rounded(rect(154, 228, 680, 396), 92)
-NSGradient(
-    starting: NSColor(calibratedRed: 0.12, green: 0.08, blue: 0.07, alpha: 1),
-    ending: NSColor(calibratedRed: 0.26, green: 0.17, blue: 0.12, alpha: 1)
-)?.draw(in: screen, angle: -28)
-
-NSColor(calibratedRed: 1.00, green: 0.83, blue: 0.50, alpha: 0.44).setStroke()
-screen.lineWidth = 9
-screen.stroke()
-
-let innerScreen = rounded(rect(190, 268, 608, 316), 60)
-NSColor(calibratedRed: 0.08, green: 0.06, blue: 0.06, alpha: 0.76).setFill()
-innerScreen.fill()
-
-let playBack = NSBezierPath(ovalIn: rect(392, 330, 220, 220))
-NSColor(calibratedRed: 1.0, green: 0.83, blue: 0.50, alpha: 0.16).setFill()
-playBack.fill()
-
-let play = NSBezierPath()
-play.move(to: NSPoint(x: 454, y: 366))
-play.line(to: NSPoint(x: 454, y: 516))
-play.line(to: NSPoint(x: 590, y: 441))
-play.close()
-NSColor(calibratedRed: 1.00, green: 0.86, blue: 0.55, alpha: 1).setFill()
-play.fill()
-
-NSColor(calibratedRed: 0.20, green: 0.11, blue: 0.07, alpha: 0.40).setStroke()
-play.lineWidth = 7
-play.stroke()
-
-// Lamp and botanical details echo the reference mood without copying it.
-let lamp = rounded(rect(652, 210, 86, 184), 42)
-NSGradient(
-    starting: NSColor(calibratedRed: 1.00, green: 0.76, blue: 0.31, alpha: 1),
-    ending: NSColor(calibratedRed: 0.84, green: 0.36, blue: 0.13, alpha: 1)
-)?.draw(in: lamp, angle: 88)
-NSColor(calibratedRed: 0.28, green: 0.14, blue: 0.07, alpha: 0.44).setStroke()
-lamp.lineWidth = 6
-lamp.stroke()
-
-drawLeaf(center: NSPoint(x: 276, y: 236), angle: 22, color: NSColor(calibratedRed: 0.25, green: 0.45, blue: 0.24, alpha: 0.9), scale: 1.1)
-drawLeaf(center: NSPoint(x: 310, y: 210), angle: -30, color: NSColor(calibratedRed: 0.42, green: 0.60, blue: 0.31, alpha: 0.9), scale: 1.0)
-drawLeaf(center: NSPoint(x: 748, y: 590), angle: -18, color: NSColor(calibratedRed: 0.34, green: 0.55, blue: 0.29, alpha: 0.78), scale: 0.9)
-drawLeaf(center: NSPoint(x: 764, y: 624), angle: 25, color: NSColor(calibratedRed: 0.47, green: 0.66, blue: 0.36, alpha: 0.78), scale: 0.86)
-drawPetalFlower(
-    center: NSPoint(x: 254, y: 190),
-    petal: NSColor(calibratedRed: 0.77, green: 0.47, blue: 0.71, alpha: 0.95),
-    core: NSColor(calibratedRed: 0.94, green: 0.70, blue: 0.25, alpha: 1),
-    scale: 1.1
-)
-drawPetalFlower(
-    center: NSPoint(x: 792, y: 590),
-    petal: NSColor(calibratedRed: 0.96, green: 0.78, blue: 0.54, alpha: 0.88),
-    core: NSColor(calibratedRed: 0.72, green: 0.38, blue: 0.18, alpha: 1),
-    scale: 0.78
-)
-
-image.unlockFocus()
-
-guard
-    let tiff = image.tiffRepresentation,
-    let bitmap = NSBitmapImageRep(data: tiff),
-    let png = bitmap.representation(using: .png, properties: [:])
-else {
-    fatalError("Could not render icon PNG")
-}
-
-try png.write(to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("CozyIcon_1024.png"))
+print("Wrote \(folder.path)")

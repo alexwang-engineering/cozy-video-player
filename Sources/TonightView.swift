@@ -5,7 +5,7 @@ import AVFoundation
 enum Thumbnails {
     static var folder: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Cozy Video Player/Thumbnails", isDirectory: true)
+            .appendingPathComponent("Tonight/Thumbnails", isDirectory: true)
     }
 
     static func file(for path: String, position: Double) -> URL {
@@ -82,11 +82,11 @@ final class TonightRow: NSView {
         picture.layer?.backgroundColor = Palette.rgb(0xFFFFFF, 0.06).cgColor
         picture.layer?.contentsGravity = .resizeAspectFill
         name.stringValue = URL(fileURLWithPath: entry.path).deletingPathExtension().lastPathComponent
-        name.font = CozyType.text(16, .semibold)
+        name.font = Typeface.text(16, .semibold)
         name.textColor = Palette.ink
         name.lineBreakMode = .byTruncatingMiddle
         stopped.stringValue = "Stopped at \(formatTime(entry.position))"
-        stopped.font = CozyType.figures(13)
+        stopped.font = Typeface.figures(13)
         stopped.textColor = Palette.softInk
         bar.wantsLayer = true
         bar.layer?.cornerRadius = 17
@@ -94,7 +94,7 @@ final class TonightRow: NSView {
         nextBar.strokeColor = Palette.rgb(0xE9EDF3, 0.38).cgColor
         nextBar.lineWidth = 1.5
         nextBar.lineDashPattern = [5, 4]
-        label.font = CozyType.figures(14, .semibold)
+        label.font = Typeface.figures(14, .semibold)
         label.lineBreakMode = .byClipping
         for view in [picture, name, stopped, bar, label] as [NSView] { addSubview(view) }
         layer?.addSublayer(nextBar)
@@ -146,12 +146,12 @@ final class TonightRow: NSView {
         let left = minutesLeft
         let ends = Tonight.clock(now.addingTimeInterval(left * 60))
         let text = NSMutableAttributedString(string: timeLeftLabel(position: entry.position, duration: entry.duration),
-                                             attributes: [.font: CozyType.figures(14, .semibold), .foregroundColor: Palette.ink])
+                                             attributes: [.font: Typeface.figures(14, .semibold), .foregroundColor: Palette.ink])
         var rest = " · ends \(ends)"
         if let nextMinutes {
             rest += ", next in folder by \(Tonight.clock(now.addingTimeInterval((left + nextMinutes) * 60)))"
         }
-        text.append(NSAttributedString(string: rest, attributes: [.font: CozyType.figures(14), .foregroundColor: Palette.softInk]))
+        text.append(NSAttributedString(string: rest, attributes: [.font: Typeface.figures(14), .foregroundColor: Palette.softInk]))
         label.attributedStringValue = text
         setAccessibilityLabel("Carry on with \(name.stringValue). \(text.string).")
         needsLayout = true
@@ -228,10 +228,10 @@ final class TonightView: NSView {
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
-        heading.font = CozyType.serif(40)
+        heading.font = Typeface.serif(40)
         heading.textColor = Palette.ink
         clock.alignment = .right
-        footnote.font = CozyType.text(13)
+        footnote.font = Typeface.text(13)
         footnote.textColor = Palette.softInk
         for button in [openButton, emptyButton] {
             button.bezelStyle = .rounded
@@ -239,10 +239,10 @@ final class TonightView: NSView {
             button.target = self
             button.action = #selector(choose)
         }
-        emptyTitle.font = CozyType.serif(28)
+        emptyTitle.font = Typeface.serif(28)
         emptyTitle.textColor = Palette.ink
         emptyTitle.alignment = .center
-        emptyHint.font = CozyType.text(14)
+        emptyHint.font = Typeface.text(14)
         emptyHint.textColor = Palette.softInk
         emptyHint.alignment = .center
         emptyHint.maximumNumberOfLines = 3
@@ -291,10 +291,10 @@ final class TonightView: NSView {
         heading.sizeToFit()
         heading.frame.origin = NSPoint(x: side, y: 58)
         let count = entries.count
-        let clockText = NSMutableAttributedString(string: "It's ", attributes: [.font: CozyType.figures(17, .medium), .foregroundColor: Palette.softInk])
-        clockText.append(NSAttributedString(string: Tonight.clock(now), attributes: [.font: CozyType.figures(17, .semibold), .foregroundColor: Palette.now]))
+        let clockText = NSMutableAttributedString(string: "It's ", attributes: [.font: Typeface.figures(17, .medium), .foregroundColor: Palette.softInk])
+        clockText.append(NSAttributedString(string: Tonight.clock(now), attributes: [.font: Typeface.figures(17, .semibold), .foregroundColor: Palette.now]))
         if showsChart {
-            clockText.append(NSAttributedString(string: " · \(Tonight.countLabel(count))", attributes: [.font: CozyType.figures(17, .medium), .foregroundColor: Palette.softInk]))
+            clockText.append(NSAttributedString(string: " · \(Tonight.countLabel(count))", attributes: [.font: Typeface.figures(17, .medium), .foregroundColor: Palette.softInk]))
         }
         clock.attributedStringValue = clockText
         clock.sizeToFit()
@@ -376,7 +376,7 @@ final class TonightView: NSView {
         for index in 1..<rows.count {
             NSRect(x: side, y: chartTop + 34 + CGFloat(index) * TonightRow.height, width: bounds.width - 2 * side, height: 1).fill()
         }
-        let tickFont = CozyType.figures(13, .medium)
+        let tickFont = Typeface.figures(13, .medium)
         for mark in Tonight.halfHours(after: now, within: span) {
             let x = axisX + CGFloat(mark.timeIntervalSince(now) / 60) * currentScale
             guard x < bounds.width - side - 30 else { continue }
@@ -388,7 +388,7 @@ final class TonightView: NSView {
         Palette.now.setFill()
         NSRect(x: axisX, y: top, width: 2, height: bottom - top).fill()
         ("Now" as NSString).draw(at: NSPoint(x: axisX + 7, y: top - 2),
-                                 withAttributes: [.font: CozyType.text(13, .semibold), .foregroundColor: Palette.now])
+                                 withAttributes: [.font: Typeface.text(13, .semibold), .foregroundColor: Palette.now])
     }
 
     @objc private func choose() { onChoose?() }
@@ -416,12 +416,12 @@ final class NextUpPanel: NSVisualEffectView {
         layer?.masksToBounds = true
         appearance = NSAppearance(named: .darkAqua)
 
-        label.font = CozyType.text(12, .medium)
+        label.font = Typeface.text(12, .medium)
         label.textColor = Palette.softInk
-        name.font = CozyType.text(18, .semibold)
+        name.font = Typeface.text(18, .semibold)
         name.textColor = Palette.ink
         name.lineBreakMode = .byTruncatingMiddle
-        countdown.font = CozyType.figures(12)
+        countdown.font = Typeface.figures(12)
         countdown.textColor = Palette.softInk
         playNow.bezelStyle = .rounded
         playNow.keyEquivalent = "\r"

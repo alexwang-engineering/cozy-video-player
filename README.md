@@ -1,4 +1,6 @@
-# Cozy Video Player
+# Tonight
+
+*(Called Cozy Video Player until December 2026.)*
 
 A Mac video player for the videos you already have, made for the evening.
 
@@ -76,7 +78,7 @@ You need a Mac with the Command Line Tools (`xcode-select --install`). Xcode is
 not needed.
 
 ```sh
-./build.sh            # builds build/Cozy Video Player.app and runs the self-test
+./build.sh            # builds build/Tonight.app and runs the self-test
 ./build.sh --install  # also copies the app into ~/Applications
 ```
 
@@ -107,7 +109,7 @@ it macOS may ask you to confirm: right-click the app and choose Open.
 | `Sources/Theme.swift` | Colours, type and the evening sky |
 | `Sources/Library.swift` | Plain logic that the self-test covers |
 | `Sources/SelfTest.swift` | The self-test |
-| `scripts/MakeIcon.swift` | Draws the app icon |
+| `scripts/MakeIcon.swift` | Draws the app icon (the Tonight screen in miniature) into AppIcon.iconset |
 | `PRODUCT.md` | Who the player is for and what it will and will not do |
 | `docs/design/` | How this design was chosen, with the three directions that were shown |
 

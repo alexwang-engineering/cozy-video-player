@@ -18,5 +18,5 @@ jobs:
         run: ./build.sh
       - name: Draw the window without opening it
         run: |
-          "build/Cozy Video Player.app/Contents/MacOS/CozyVideoPlayer" --snapshot /tmp/day.png
-          "build/Cozy Video Player.app/Contents/MacOS/CozyVideoPlayer" --snapshot /tmp/evening.png --evening
+          "build/Tonight.app/Contents/MacOS/Tonight" --snapshot /tmp/day.png
+          "build/Tonight.app/Contents/MacOS/Tonight" --snapshot /tmp/evening.png --evening

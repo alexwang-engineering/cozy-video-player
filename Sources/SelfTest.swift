@@ -1,6 +1,6 @@
 import Foundation
 
-/// Checks the plain logic in Library.swift. Run with `CozyVideoPlayer --self-test`;
+/// Checks the plain logic in Library.swift. Run with `Tonight --self-test`;
 /// build.sh runs it after every build and stops if anything fails.
 enum SelfTest {
     static func run() -> Int32 {
@@ -9,7 +9,7 @@ enum SelfTest {
             if condition { print("  ok    \(name)") } else { failures += 1; print("  FAIL  \(name)") }
         }
 
-        let suite = "cozy-self-test-\(UUID().uuidString)"
+        let suite = "tonight-selftest-\(UUID().uuidString)"
         guard let defaults = UserDefaults(suiteName: suite) else {
             print("  FAIL  could not open a test settings store")
             return 1
@@ -122,17 +122,17 @@ enum SelfTest {
 
         // The same file reached through a symbolic link is one video, not two
         let manager = FileManager.default
-        let base = manager.temporaryDirectory.appendingPathComponent("cozy-selftest-\(ProcessInfo.processInfo.processIdentifier)")
+        let base = manager.temporaryDirectory.appendingPathComponent("tonight-selftest-\(ProcessInfo.processInfo.processIdentifier)")
         let real = base.appendingPathComponent("real"), link = base.appendingPathComponent("link")
         try? manager.createDirectory(at: real, withIntermediateDirectories: true)
         try? manager.createSymbolicLink(at: link, withDestinationURL: real)
         manager.createFile(atPath: real.appendingPathComponent("a.mp4").path, contents: Data())
-        let linkStore = ResumeStore(defaults: UserDefaults(suiteName: "cozy-selftest-link")!)
+        let linkStore = ResumeStore(defaults: UserDefaults(suiteName: "tonight-selftest-link")!)
         linkStore.save(position: 100, duration: 1000, for: link.appendingPathComponent("a.mp4"))
         check(linkStore.position(for: real.appendingPathComponent("a.mp4")) == 100, "position found through a linked folder")
         linkStore.forget(real.appendingPathComponent("a.mp4"))
         check(linkStore.entries().isEmpty, "forgetting by the real path removes it")
-        UserDefaults.standard.removePersistentDomain(forName: "cozy-selftest-link")
+        UserDefaults.standard.removePersistentDomain(forName: "tonight-selftest-link")
         try? manager.removeItem(at: base)
 
         print(failures == 0 ? "Self-test passed." : "Self-test failed: \(failures) problem(s).")

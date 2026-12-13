@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemValidation, NSWindowDelegate {
     private var window: NSWindow?
-    private var root: CozyRootView?
+    private var root: RootView?
     private let recent = RecentFiles()
     private var pendingFile: URL?
 
@@ -12,11 +12,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         Prefs.register()
         buildMenu()
 
-        let root = CozyRootView(frame: NSRect(x: 0, y: 0, width: 1160, height: 740))
+        let root = RootView(frame: NSRect(x: 0, y: 0, width: 1160, height: 740))
         let window = NSWindow(contentRect: root.frame,
                               styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                               backing: .buffered, defer: false)
-        window.title = "Cozy Video Player"
+        window.title = "Tonight"
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.appearance = NSAppearance(named: .darkAqua)
@@ -25,8 +25,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         window.collectionBehavior.insert(.fullScreenPrimary)
         window.contentView = root
         window.delegate = self
-        window.setFrameAutosaveName("CozyMainWindow")
-        if !window.setFrameUsingName("CozyMainWindow") { window.center() }
+        window.setFrameAutosaveName("TonightMainWindow")
+        if !window.setFrameUsingName("TonightMainWindow") { window.center() }
         window.makeKeyAndOrderFront(nil)
 
         self.root = root
@@ -64,12 +64,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         let main = NSMenu()
 
         let appMenu = NSMenu()
-        appMenu.addItem(item("About Cozy Video Player", #selector(showAbout)))
+        appMenu.addItem(item("About Tonight", #selector(showAbout)))
         appMenu.addItem(.separator())
-        let hide = NSMenuItem(title: "Hide Cozy Video Player", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        let hide = NSMenuItem(title: "Hide Tonight", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         appMenu.addItem(hide)
         appMenu.addItem(.separator())
-        appMenu.addItem(NSMenuItem(title: "Quit Cozy Video Player", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        appMenu.addItem(NSMenuItem(title: "Quit Tonight", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         add(appMenu, to: main)
 
         let file = NSMenu(title: "File")
@@ -213,7 +213,7 @@ func writeSnapshot(to path: String, evening: Bool) -> Int32 {
     Prefs.register()
     // `--evening` is still accepted; the app has one look now, the evening one.
     _ = evening
-    let view = CozyRootView(frame: NSRect(x: 0, y: 0, width: 1160, height: 740))
+    let view = RootView(frame: NSRect(x: 0, y: 0, width: 1160, height: 740))
     guard let data = view.pngSnapshot() else {
         print("Could not draw the window.")
         return 1
