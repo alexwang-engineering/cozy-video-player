@@ -79,6 +79,7 @@ enum SelfTest {
         shelfStore.save(position: 200, duration: 1000, for: URL(fileURLWithPath: "/tmp/new.mp4"), now: Date(timeIntervalSince1970: 2_000_000))
         let shelf = shelfStore.entries()
         check(shelf.first?.path == "/tmp/new.mp4" && shelf.first?.duration == 1000, "most recent video comes first, with its length")
+        check(ResumeStore.onDisk(shelf, exists: { $0 != "/tmp/new.mp4" }).map(\.path) == shelf.dropFirst().map(\.path), "a moved or deleted video is not shown")
 
         // Next episode
         let folder = ["Show S01E10.mp4", "Show S01E2.mp4", "Show S01E1.mp4", "notes.txt", ".hidden.mp4", "cover.jpg"]

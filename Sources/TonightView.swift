@@ -270,7 +270,7 @@ final class TonightView: NSView {
 
     /// Shows the unfinished videos, newest first, or a message when something went wrong.
     func reload(entries: [ResumeStore.Entry], message: (String, String)? = nil) {
-        self.entries = entries.filter { $0.duration.isFinite && $0.duration > 0 }
+        self.entries = ResumeStore.onDisk(entries).filter { $0.duration.isFinite && $0.duration > 0 }
         self.message = message
         now = Date()
         rows.forEach { $0.removeFromSuperview() }

@@ -133,6 +133,12 @@ struct ResumeStore {
         }
         .sorted { $0.savedAt > $1.savedAt }
     }
+
+    /// The entries whose file is still there. A moved or deleted video stays saved
+    /// (it comes back if its drive is plugged in again) but is not shown.
+    static func onDisk(_ entries: [Entry], exists: (String) -> Bool = { FileManager.default.fileExists(atPath: $0) }) -> [Entry] {
+        entries.filter { exists($0.path) }
+    }
 }
 
 /// The last few videos opened, newest first.

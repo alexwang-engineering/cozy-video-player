@@ -28,6 +28,7 @@ final class RootView: NSView {
     private var statusObservation: NSKeyValueObservation?
     private var playingObservation: NSKeyValueObservation?
     private var clockObserver: Any?
+    private var lastAutosave = Date.distantPast
     private var endObserver: NSObjectProtocol?
     private var idleTimer: Timer?
     private var noteTimer: Timer?
@@ -157,6 +158,8 @@ final class RootView: NSView {
     /// Playing: the light of the picture fills the window. Paused or finished: it stays, dimmed, and the words come back.
     private func playingChanged() {
         guard hasVideo else { return }
+        // Playing again from the player's own controls or the scrubber cancels the next-episode countdown.
+        if isPlaying { nextUp.hide() }
         let lit = Prefs.flag(Prefs.roomLight)
         NSAnimationContext.runAnimationGroup { context in
             context.duration = isPlaying ? 1.2 : 0.5
@@ -301,6 +304,8 @@ final class RootView: NSView {
             return
         }
         guard FileManager.default.isReadableFile(atPath: url.path) else {
+            // Keep playing what is open (as for "not a video" above) rather than dropping it unsaved.
+            if hasVideo { note("“\(url.lastPathComponent)” could not be found."); return }
             showStart(message: ("This video could not be found", "“\(url.lastPathComponent)” may have been moved or deleted."))
             return
         }
@@ -426,6 +431,11 @@ final class RootView: NSView {
             if text != currentCueText { renderSubtitle(text) }
         }
         if Int(seconds * 10) % 10 == 0 { updateInfo() }
+        // Save the place every 15 s while playing, so a crash or forced restart loses little.
+        if isPlaying, Date().timeIntervalSince(lastAutosave) >= 15 {
+            lastAutosave = Date()
+            rememberPosition()
+        }
     }
 
     private func renderSubtitle(_ text: String?) {
@@ -510,6 +520,7 @@ final class RootView: NSView {
         guard let item = player.currentItem else { return }
         let target = Playback.skipTarget(from: player.currentTime().seconds, by: seconds, duration: item.duration.seconds)
         player.seek(to: CMTime(seconds: target, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+        nextUp.hide()
         note("\(seconds < 0 ? "Back" : "Forward") to \(formatTime(target))")
     }
 
@@ -527,6 +538,8 @@ final class RootView: NSView {
 
     func setSpeed(_ newSpeed: Float) {
         speed = newSpeed
+        // play() from the player's own controls uses defaultRate, so it keeps the chosen speed.
+        player.defaultRate = newSpeed
         if player.rate != 0 { player.rate = newSpeed }
         note("Speed \(Playback.speedLabel(newSpeed))")
     }
