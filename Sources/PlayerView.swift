@@ -31,6 +31,7 @@ final class RootView: NSView {
     private var endObserver: NSObjectProtocol?
     private var idleTimer: Timer?
     private var noteTimer: Timer?
+    private var occlusionObserver: NSObjectProtocol?
     private var chromeShown = true
     private var isFullScreen = false
     private var videoSize = CGSize(width: 16, height: 9)
@@ -48,6 +49,7 @@ final class RootView: NSView {
     deinit {
         if let clockObserver { player.removeTimeObserver(clockObserver) }
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
+        if let occlusionObserver { NotificationCenter.default.removeObserver(occlusionObserver) }
     }
 
     // MARK: Building the window
@@ -142,8 +144,21 @@ final class RootView: NSView {
         renderSubtitle(currentCueText)
     }
 
+    /// Samples the picture for the room light only while it can be seen: playing, light on,
+    /// and the window not minimised or covered (sound keeps playing then, the light work does not).
+    private func updateAmbient() {
+        let visible = window?.occlusionState.contains(.visible) ?? false
+        if hasVideo && isPlaying && Prefs.flag(Prefs.roomLight) && visible { ambient.start() } else { ambient.stop() }
+    }
+
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        if let occlusionObserver { NotificationCenter.default.removeObserver(occlusionObserver) }
+        occlusionObserver = window.map { window in
+            NotificationCenter.default.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main) { [weak self] _ in
+                self?.updateAmbient()
+            }
+        }
         trackingAreas.forEach(removeTrackingArea)
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .activeInKeyWindow, .inVisibleRect], owner: self, userInfo: nil))
         if !hasVideo { showStart() }
@@ -163,7 +178,7 @@ final class RootView: NSView {
             context.timingFunction = CAMediaTimingFunction(controlPoints: 0.16, 1, 0.3, 1)
             field.animator().alphaValue = lit ? (isPlaying ? 1 : 0.55) : 0
         }
-        if isPlaying && lit { ambient.start() } else { ambient.stop() }
+        updateAmbient()
         updateInfo()
         if isPlaying { scheduleChromeHide() } else { showChrome() }
     }
