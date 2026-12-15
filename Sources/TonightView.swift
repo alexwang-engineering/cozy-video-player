@@ -217,6 +217,9 @@ final class TonightView: NSView {
     private let emptyButton = NSButton(title: "Choose a video…", target: nil, action: nil)
     private var rows: [TonightRow] = []
     private var entries: [ResumeStore.Entry] = []
+    /// How many rows the list is scrolled down by, when there are more videos than fit.
+    private var firstRow = 0
+    private var scrollAccumulator: CGFloat = 0
     private var timer: Timer?
     private var message: (String, String)?
     var now = Date()
@@ -273,6 +276,7 @@ final class TonightView: NSView {
         self.entries = entries.filter { $0.duration.isFinite && $0.duration > 0 }
         self.message = message
         now = Date()
+        firstRow = min(firstRow, max(0, self.entries.count - 1))
         rows.forEach { $0.removeFromSuperview() }
         rows = []
         needsLayout = true
@@ -285,6 +289,22 @@ final class TonightView: NSView {
 
     private var showsChart: Bool { message == nil && !entries.isEmpty }
 
+    private var visibleRange: Range<Int> { Tonight.visibleRows(count: entries.count, fit: fittingRows, offset: firstRow) }
+
+    /// The wheel or trackpad moves the list a row at a time when not every video fits.
+    override func scrollWheel(with event: NSEvent) {
+        guard showsChart, entries.count > fittingRows else { return super.scrollWheel(with: event) }
+        scrollAccumulator -= event.hasPreciseScrollingDeltas ? event.scrollingDeltaY : event.scrollingDeltaY * TonightRow.height / 3
+        let step = TonightRow.height / 2
+        guard abs(scrollAccumulator) >= step else { return }
+        let rowsMoved = Int(scrollAccumulator / step)
+        scrollAccumulator -= CGFloat(rowsMoved) * step
+        let range = Tonight.visibleRows(count: entries.count, fit: fittingRows, offset: firstRow + rowsMoved)
+        guard range.lowerBound != firstRow else { return }
+        firstRow = range.lowerBound
+        needsLayout = true
+    }
+
     override func layout() {
         super.layout()
         heading.stringValue = Tonight.heading(at: now)
@@ -295,6 +315,10 @@ final class TonightView: NSView {
         clockText.append(NSAttributedString(string: Tonight.clock(now), attributes: [.font: Typeface.figures(17, .semibold), .foregroundColor: Palette.now]))
         if showsChart {
             clockText.append(NSAttributedString(string: " · \(Tonight.countLabel(count))", attributes: [.font: Typeface.figures(17, .medium), .foregroundColor: Palette.softInk]))
+            let range = visibleRange
+            if let more = Tonight.moreLabel(above: range.lowerBound, below: count - range.upperBound) {
+                clockText.append(NSAttributedString(string: " (\(more))", attributes: [.font: Typeface.figures(17, .medium), .foregroundColor: Palette.softInk]))
+            }
         }
         clock.attributedStringValue = clockText
         clock.sizeToFit()
@@ -338,7 +362,7 @@ final class TonightView: NSView {
     }
 
     private func layoutRows() {
-        let shown = Array(entries.prefix(fittingRows))
+        let shown = Array(entries[visibleRange])
         if rows.map(\.entry) != shown {
             rows.forEach { $0.removeFromSuperview() }
             rows = shown.map { entry in

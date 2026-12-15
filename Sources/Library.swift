@@ -332,4 +332,21 @@ enum Tonight {
     static func countLabel(_ count: Int) -> String {
         count == 1 ? "1 video to finish" : "\(count) videos to finish"
     }
+
+    /// Which of `count` rows are on screen when `fit` fit, scrolled down by `offset` rows.
+    static func visibleRows(count: Int, fit: Int, offset: Int) -> Range<Int> {
+        let fit = max(1, fit)
+        let start = min(max(0, offset), max(0, count - fit))
+        return start..<min(count, start + fit)
+    }
+
+    /// What the heading adds when some rows are off screen.
+    static func moreLabel(above: Int, below: Int) -> String? {
+        switch (above, below) {
+        case (0, 0): return nil
+        case (0, _): return "scroll for \(below) more"
+        case (_, 0): return "\(above) above"
+        default: return "\(above) above, \(below) below"
+        }
+    }
 }
