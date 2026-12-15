@@ -119,6 +119,8 @@ enum SelfTest {
         check(Tonight.heading(at: evening.addingTimeInterval(-6 * 3600), calendar: london) == "This afternoon", "15:37 is this afternoon")
         check(Tonight.heading(at: evening.addingTimeInterval(4 * 3600), calendar: london) == "Tonight", "01:37 is still tonight")
         check(Tonight.countLabel(1) == "1 video to finish" && Tonight.countLabel(4) == "4 videos to finish", "count wording")
+        check(Tonight.visibleRows(count: 6, fit: 4, offset: 0) == 0..<4 && Tonight.visibleRows(count: 6, fit: 4, offset: 9) == 2..<6 && Tonight.visibleRows(count: 2, fit: 4, offset: 1) == 0..<2, "scrolling reaches every video and no further")
+        check(Tonight.moreLabel(above: 0, below: 2) == "scroll for 2 more" && Tonight.moreLabel(above: 1, below: 1) == "1 above, 1 below" && Tonight.moreLabel(above: 0, below: 0) == nil, "the heading says what is off screen")
 
         // The same file reached through a symbolic link is one video, not two
         let manager = FileManager.default
