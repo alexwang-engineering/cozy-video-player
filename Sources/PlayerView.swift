@@ -28,10 +28,10 @@ final class RootView: NSView {
     private var statusObservation: NSKeyValueObservation?
     private var playingObservation: NSKeyValueObservation?
     private var clockObserver: Any?
-    private var occlusionObserver: NSObjectProtocol?
     private var endObserver: NSObjectProtocol?
     private var idleTimer: Timer?
     private var noteTimer: Timer?
+    private var occlusionObserver: NSObjectProtocol?
     private var chromeShown = true
     private var isFullScreen = false
     private var videoSize = CGSize(width: 16, height: 9)
