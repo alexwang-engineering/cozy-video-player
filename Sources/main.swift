@@ -157,7 +157,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         let playbackActions: [Selector] = [#selector(togglePlay), #selector(skipBack), #selector(skipForward),
-                                           #selector(closeVideo), #selector(chooseSubtitles)]
+                                           #selector(closeVideo), #selector(chooseSubtitles),
+                                           #selector(volumeUp), #selector(volumeDown)]
         if let action = menuItem.action, playbackActions.contains(action) { return root?.hasVideo ?? false }
         switch menuItem.action {
         case #selector(playNextInFolder): return root?.hasNextInFolder ?? false

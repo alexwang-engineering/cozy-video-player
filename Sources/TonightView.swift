@@ -36,6 +36,23 @@ enum Thumbnails {
         }
     }
 
+    /// The saved frames that belong to none of `paths`: short clips, finished or
+    /// pushed-out videos leave theirs behind otherwise, and the folder only grows.
+    static func stale(names: [String], keeping paths: [String]) -> [String] {
+        let kept = Set(paths.map { stableKey($0) + "-" })
+        return names.filter { name in
+            guard let dash = name.firstIndex(of: "-") else { return true }
+            return !kept.contains(String(name[...dash]))
+        }
+    }
+
+    static func prune(keeping paths: [String]) {
+        let manager = FileManager.default
+        for name in stale(names: (try? manager.contentsOfDirectory(atPath: folder.path)) ?? [], keeping: paths) {
+            try? manager.removeItem(at: folder.appendingPathComponent(name))
+        }
+    }
+
     static func forget(path: String) {
         let prefix = stableKey(path) + "-"
         let manager = FileManager.default
@@ -106,6 +123,9 @@ final class TonightRow: NSView {
 
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
+        setAccessibilityCustomActions([NSAccessibilityCustomAction(name: "Remove from Tonight") { [weak self] in
+            self?.removeSelf(); return true
+        }])
         refreshStyle()
 
         Thumbnails.load(path: entry.path, position: entry.position) { [weak self] image in
@@ -195,7 +215,11 @@ final class TonightRow: NSView {
         if bounds.contains(convert(event.locationInWindow, from: nil)) { onOpen?(entry.path) }
     }
     override func keyDown(with event: NSEvent) {
-        if event.keyCode == 36 || event.keyCode == 49 { onOpen?(entry.path) } else { super.keyDown(with: event) }
+        switch event.keyCode {
+        case 36, 49: onOpen?(entry.path)     // Return, Space
+        case 51, 117: removeSelf()           // Delete, Forward Delete
+        default: super.keyDown(with: event)
+        }
     }
     override func accessibilityPerformPress() -> Bool { onOpen?(entry.path); return true }
     @objc private func removeSelf() { onRemove?(entry.path) }
