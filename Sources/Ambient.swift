@@ -7,6 +7,8 @@ import CoreImage
 final class AmbientSampler {
     private let output = AVPlayerItemVideoOutput(pixelBufferAttributes: [
         kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+        // the decoder hands over a small frame: only a 96×54 copy is made of it
+        kCVPixelBufferWidthKey as String: 192, kCVPixelBufferHeightKey as String: 108,
     ])
     private weak var item: AVPlayerItem?
     private var timer: Timer?
