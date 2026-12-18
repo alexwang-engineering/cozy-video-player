@@ -158,7 +158,7 @@ struct RecentFiles {
 enum Series {
     static func next(after current: String, in names: [String]) -> String? {
         let videos = names.filter(VideoKind.isVideoName)
-            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+            .sorted { orderKey($0).localizedStandardCompare(orderKey($1)) == .orderedAscending }
         guard let index = videos.firstIndex(of: current), index + 1 < videos.count else { return nil }
         return videos[index + 1]
     }
