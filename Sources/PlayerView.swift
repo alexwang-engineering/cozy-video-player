@@ -104,7 +104,8 @@ final class RootView: NSView {
         }
 
         clockObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.1, preferredTimescale: 600), queue: .main) { [weak self] time in
-            self?.tick(time.seconds)
+            // an indefinite time (around a seek or a new item) would trap in tick's Int(_:)
+            if time.seconds.isFinite { self?.tick(time.seconds) }
         }
         playingObservation = player.observe(\.timeControlStatus, options: [.new]) { [weak self] _, _ in
             DispatchQueue.main.async { self?.playingChanged() }
