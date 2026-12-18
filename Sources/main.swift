@@ -127,6 +127,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         NSApp.windowsMenu = windowMenu
 
         NSApp.mainMenu = main
+        MuteItem.install(in: main) { [weak self] in self?.root }
     }
 
     private func add(_ menu: NSMenu, to main: NSMenu) {
