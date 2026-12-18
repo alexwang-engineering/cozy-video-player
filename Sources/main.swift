@@ -84,6 +84,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         file.addItem(NSMenuItem(title: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"))
         add(file, to: main)
 
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(item("Copy Picture", #selector(copyFrame), "c"))
+        add(edit, to: main)
+
         let playback = NSMenu(title: "Playback")
         playback.addItem(item("Play or Pause", #selector(togglePlay), " ", []))
         playback.addItem(item("Back 10 Seconds", #selector(skipBack), arrow(NSLeftArrowFunctionKey), []))
@@ -171,6 +175,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         if menuItem.action == #selector(chooseSpeed(_:)) {
             menuItem.state = Playback.speeds[menuItem.tag] == (root?.speed ?? 1) ? .on : .off
         }
+        if menuItem.action == #selector(copyFrame) { return root?.hasVideo ?? false }
         return true
     }
 
@@ -184,6 +189,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     }
 
     @objc private func openVideo() { root?.openVideoPanel() }
+    @objc private func copyFrame() { root?.copyFrame() }
     @objc private func openRecent(_ sender: NSMenuItem) {
         if let path = sender.representedObject as? String { root?.loadVideo(URL(fileURLWithPath: path)) }
     }

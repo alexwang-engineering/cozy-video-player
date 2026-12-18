@@ -222,7 +222,7 @@ final class RootView: NSView {
         infoLabel.stringValue = text
     }
 
-    private func note(_ message: String) {
+    func note(_ message: String) {
         infoLabel.stringValue = message
         noteTimer?.invalidate()
         noteTimer = Timer.scheduledTimer(withTimeInterval: 4, repeats: false) { [weak self] _ in
