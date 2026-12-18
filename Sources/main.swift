@@ -145,8 +145,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             menu.addItem(none)
             return
         }
-        for path in paths {
-            let entry = item((path as NSString).lastPathComponent, #selector(openRecent(_:)), "", [])
+        for (path, title) in zip(paths, RecentFiles.titles(for: paths)) {
+            let entry = item(title, #selector(openRecent(_:)), "", [])
             entry.representedObject = path
             entry.toolTip = path
             menu.addItem(entry)

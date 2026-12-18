@@ -64,6 +64,8 @@ enum SelfTest {
               "reopening a file moves it to the top without a duplicate")
         recent.clear()
         check(recent.paths.isEmpty, "recent list can be cleared")
+        check(RecentFiles.titles(for: ["/v/Season 1/E1.mp4", "/v/Season 2/E1.mp4", "/v/Film.mp4"])
+              == ["E1.mp4 \u{2014} Season 1", "E1.mp4 \u{2014} Season 2", "Film.mp4"], "recent files with the same name show their folder")
 
 
         // Time left
