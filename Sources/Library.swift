@@ -164,10 +164,19 @@ enum Series {
     }
 
     /// Where to start in a folder: the first video stopped part-way, otherwise the first video.
+    /// The folder is walked with Next from the video no other leads to, so the order is the one
+    /// Next uses (Finder's, or episode numbers such as 第十集).
     static func startingPoint(in names: [String], started: Set<String>) -> String? {
         let videos = names.filter(VideoKind.isVideoName)
             .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
-        return videos.first { started.contains($0) } ?? videos.first
+        let followers = Set(videos.compactMap { next(after: $0, in: names) })
+        var order: [String] = []
+        var current = videos.first { !followers.contains($0) } ?? videos.first
+        while let video = current, order.count < videos.count, !order.contains(video) {
+            order.append(video)
+            current = next(after: video, in: names)
+        }
+        return order.first { started.contains($0) } ?? order.first
     }
 
     static func next(after url: URL) -> URL? {
