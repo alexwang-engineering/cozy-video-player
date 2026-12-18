@@ -85,6 +85,8 @@ enum SelfTest {
         check(Series.next(after: "Show S01E1.mp4", in: folder) == "Show S01E2.mp4", "episode 2 follows episode 1")
         check(Series.next(after: "Show S01E2.mp4", in: folder) == "Show S01E10.mp4", "episode 10 follows episode 2, not 1")
         check(Series.next(after: "Show S01E10.mp4", in: folder) == nil, "nothing after the last episode")
+        check(Series.previous(before: "Show S01E10.mp4", in: folder) == "Show S01E2.mp4", "episode 2 comes before episode 10")
+        check(Series.previous(before: "Show S01E1.mp4", in: folder) == nil, "nothing before the first episode")
 
         // Subtitles
         let srt = "1\r\n00:00:01,000 --> 00:00:03,500\r\n<i>Hello</i> there\r\n\r\n2\r\n00:00:04,000 --> 00:00:05,000\r\nSecond line\r\nand more\r\n"

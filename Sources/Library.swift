@@ -169,6 +169,29 @@ enum Series {
               let name = next(after: url.lastPathComponent, in: names) else { return nil }
         return folder.appendingPathComponent(name)
     }
+
+    /// The video Next would come from: so back and forward always follow the same order,
+    /// whatever order Next uses (Finder's, or episode numbers such as 第十集).
+    static func previous(before current: String, in names: [String]) -> String? {
+        if let last = lastPrevious, last.current == current, last.names == names { return last.result }
+        // usually the one before it in Finder's order, so that one is tried first
+        let videos = names.filter(VideoKind.isVideoName).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        let guess = videos.firstIndex(of: current).flatMap { $0 > 0 ? [videos[$0 - 1]] : nil } ?? []
+        let result = (guess + videos).first { $0 != current && next(after: $0, in: names) == current }
+        lastPrevious = (names, current, result)
+        return result
+    }
+
+    /// The menu asks on every open whether there is a previous video; asking Next of each video
+    /// takes a moment in a big folder, so the last answer is kept while the folder is unchanged.
+    nonisolated(unsafe) private static var lastPrevious: (names: [String], current: String, result: String?)?
+
+    static func previous(before url: URL) -> URL? {
+        let folder = url.deletingLastPathComponent()
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path),
+              let name = previous(before: url.lastPathComponent, in: names) else { return nil }
+        return folder.appendingPathComponent(name)
+    }
 }
 
 struct SubtitleCue: Equatable {
