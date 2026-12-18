@@ -271,18 +271,52 @@ enum Subtitles {
         return sidecarNames(for: base, in: names).map { folder.appendingPathComponent($0) }
     }
 
-    /// The subtitle names that belong to a video called `base`, shortest first.
-    /// "Episode 1.srt" and "Episode 1.en.srt" belong to "Episode 1";
+    /// The subtitle names that belong to a video called `base`, best first: one in a language you
+    /// read ("Episode 1.chs.ass" for Chinese), then one with no language in its name, then the rest;
+    /// shortest first within each. "Episode 1.srt" and "Episode 1.en.srt" belong to "Episode 1";
     /// "Episode 10.srt" does not.
-    static func sidecarNames(for base: String, in names: [String]) -> [String] {
+    static func sidecarNames(for base: String, in names: [String], preferring languages: [String] = Locale.preferredLanguages) -> [String] {
         let wanted = base.lowercased()
-        return names
-            .filter { name in
-                guard extensions.contains((name as NSString).pathExtension.lowercased()) else { return false }
-                let stem = (name as NSString).deletingPathExtension.lowercased()
-                return stem == wanted || stem.hasPrefix(wanted + ".")
+        let matching = names.filter { name in
+            guard extensions.contains((name as NSString).pathExtension.lowercased()) else { return false }
+            let stem = (name as NSString).deletingPathExtension.lowercased()
+            return stem == wanted || stem.hasPrefix(wanted + ".")
+        }
+        func rank(_ name: String) -> Int {
+            let tag = String((name as NSString).deletingPathExtension.lowercased().dropFirst(wanted.count))
+            let parts = Set(tag.split(whereSeparator: { ".-_& ".contains($0) }).map(String.init))
+            if parts.isEmpty { return languages.count * 2 }
+            // a file in the script you read (简体 for zh-Hans) before one in the other script (繁體)
+            for (i, language) in languages.enumerated() {
+                // "zh-Hant" carries the plain "zh" too: a tag naming the other script never counts as yours
+                let otherScript = languageNames(language, anyScript: true).subtracting(languageNames(language))
+                if !languageNames(language).isDisjoint(with: parts), otherScript.isDisjoint(with: parts) { return i * 2 }
+                if !languageNames(language, anyScript: true).isDisjoint(with: parts) { return i * 2 + 1 }
             }
-            .sorted { $0.count < $1.count }
+            return languages.count * 2 + 1
+        }
+        return matching.sorted { (rank($0), $0.count) < (rank($1), $1.count) }
+    }
+
+    /// What subtitle files call a language in their names: "en", "eng", "english"; for Chinese also "chs",
+    /// "简体" and the like, only those of the script you read unless `anyScript`; for Japanese "jpn", "日本語".
+    static func languageNames(_ identifier: String, anyScript: Bool = false) -> Set<String> {
+        let language = Locale(identifier: identifier).language
+        guard let code = language.languageCode else { return [] }
+        var names: Set<String> = [code.identifier.lowercased()]
+        if let three = code.identifier(.alpha3) { names.insert(three.lowercased()) }
+        if let english = Locale(identifier: "en").localizedString(forLanguageCode: code.identifier) { names.insert(english.lowercased()) }
+        if code.identifier == "zh" {
+            names.formUnion(["chi", "zho", "中文", "中字"])
+            let simplified: Set<String> = ["chs", "sc", "cn", "gb", "hans", "简体", "簡體", "简中", "簡中", "简", "简体中文", "簡體中文"]
+            let traditional: Set<String> = ["cht", "tc", "tw", "hk", "big5", "hant", "繁体", "繁體", "繁中", "繁", "繁体中文", "繁體中文"]
+            let region = language.region?.identifier
+            let readsTraditional = language.script?.identifier == "Hant" || ["TW", "HK", "MO"].contains(region ?? "")
+            if anyScript { names.formUnion(simplified.union(traditional)) }
+            else { names.formUnion(readsTraditional ? traditional : simplified) }
+        }
+        if code.identifier == "ja" { names.formUnion(["jp", "jap", "日本語", "日语", "日文", "日字"]) }
+        return names
     }
 
     static func load(_ url: URL) -> [SubtitleCue]? {
