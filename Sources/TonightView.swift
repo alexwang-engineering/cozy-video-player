@@ -214,7 +214,7 @@ final class TonightView: NSView {
     private let openButton = NSButton(title: "Open a video…", target: nil, action: nil)
     private let emptyTitle = NSTextField(labelWithString: "")
     private let emptyHint = NSTextField(wrappingLabelWithString: "")
-    private let emptyButton = NSButton(title: "Choose a video…", target: nil, action: nil)
+    private let emptyButton = NSButton(title: "Open a video…", target: nil, action: nil)
     private var rows: [TonightRow] = []
     private var entries: [ResumeStore.Entry] = []
     private var timer: Timer?
@@ -321,7 +321,7 @@ final class TonightView: NSView {
                                             "Open a video or drop one anywhere in this window. MP4, MOV and M4V work best, and subtitle files next to the video are picked up by themselves.")
             emptyTitle.stringValue = title
             emptyHint.stringValue = hint
-            emptyButton.title = message == nil ? "Choose a video…" : "Choose another video…"
+            emptyButton.title = message == nil ? "Open a video…" : "Open another video…"
             emptyTitle.sizeToFit()
             let hintWidth = min(480, bounds.width - 2 * side)
             emptyHint.preferredMaxLayoutWidth = hintWidth
