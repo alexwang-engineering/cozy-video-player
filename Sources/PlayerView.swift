@@ -228,9 +228,11 @@ final class RootView: NSView {
         noteTimer = Timer.scheduledTimer(withTimeInterval: 4, repeats: false) { [weak self] _ in
             self?.noteTimer = nil
             self?.updateInfo()
+            if self?.isFullScreen == true { self?.infoLabel.isHidden = true }
         }
         showChrome()
         if isPlaying { scheduleChromeHide() }
+        if isFullScreen && hasVideo { infoLabel.isHidden = false }   // full screen hides the status line, but a note should still be seen
     }
 
     // MARK: Full screen
