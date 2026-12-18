@@ -179,7 +179,7 @@ struct SubtitleCue: Equatable {
 
 /// Reads .srt and .vtt subtitle files.
 enum Subtitles {
-    static let extensions: Set<String> = ["srt", "vtt"]
+    static let extensions: Set<String> = ["srt", "vtt", "ass", "ssa"]
 
     /// Turns the bytes of a subtitle file into text, trying the encodings subtitle files are usually saved in.
     static func decode(_ data: Data) -> String? {
@@ -193,6 +193,7 @@ enum Subtitles {
     }
 
     static func parse(_ text: String) -> [SubtitleCue] {
+        if text.contains("[Events]") { return parseASS(text) }
         let normalised = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
         var cues: [SubtitleCue] = []
         for block in normalised.components(separatedBy: "\n\n") {
@@ -206,6 +207,43 @@ enum Subtitles {
             if !body.isEmpty { cues.append(SubtitleCue(start: start, end: end, text: body)) }
         }
         return cues.sorted { $0.start < $1.start }
+    }
+
+    /// Advanced SubStation (.ass, .ssa), as fansubs are often made: the Dialogue lines of [Events].
+    /// Lines that share their times (a translation over the original, say) are shown together.
+    static func parseASS(_ text: String) -> [SubtitleCue] {
+        var start = 1, end = 2, body = 9                  // the usual Format order
+        var byTime: [String: SubtitleCue] = [:]
+        var order: [String] = []
+        for raw in text.components(separatedBy: .newlines) {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if line.hasPrefix("Format:") {
+                let fields = line.dropFirst(7).split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
+                if let s = fields.firstIndex(of: "start"), let e = fields.firstIndex(of: "end"), let t = fields.firstIndex(of: "text") {
+                    (start, end, body) = (s, e, t)
+                }
+                continue
+            }
+            guard line.hasPrefix("Dialogue:") else { continue }
+            // the text is the last field and may itself hold commas
+            let fields = line.dropFirst(9).split(separator: ",", maxSplits: body, omittingEmptySubsequences: false).map(String.init)
+            guard fields.count > max(start, end, body), let from = time(fields[start]), let to = time(fields[end]), to > from else { continue }
+            // {\p1}m 0 0 l 100 0… is a drawn shape, not words to show
+            guard fields[body].range(of: #"\\p[1-9]"#, options: .regularExpression) == nil else { continue }
+            let words = stripTags(fields[body])
+                .replacingOccurrences(of: "\\N", with: "\n").replacingOccurrences(of: "\\n", with: "\n")
+                .replacingOccurrences(of: "\\h", with: "\u{00A0}")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !words.isEmpty else { continue }
+            let key = "\(from)-\(to)"
+            if let same = byTime[key] {
+                byTime[key] = SubtitleCue(start: from, end: to, text: same.text + "\n" + words)
+            } else {
+                byTime[key] = SubtitleCue(start: from, end: to, text: words)
+                order.append(key)
+            }
+        }
+        return order.compactMap { byTime[$0] }.sorted { $0.start < $1.start }
     }
 
     /// "00:01:02,500" or "01:02.500", ignoring any cue settings after it.
