@@ -84,6 +84,7 @@ enum SelfTest {
         let folder = ["Show S01E10.mp4", "Show S01E2.mp4", "Show S01E1.mp4", "notes.txt", ".hidden.mp4", "cover.jpg"]
         check(Series.next(after: "Show S01E1.mp4", in: folder) == "Show S01E2.mp4", "episode 2 follows episode 1")
         check(Series.next(after: "Show S01E2.mp4", in: folder) == "Show S01E10.mp4", "episode 10 follows episode 2, not 1")
+        for sample in Series.chineseSamples() { check(sample.ok, sample.name) }
         check(Series.next(after: "Show S01E10.mp4", in: folder) == nil, "nothing after the last episode")
 
         // Subtitles
