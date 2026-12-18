@@ -33,12 +33,12 @@ enum SelfTest {
         check(Playback.speedLabel(1.5) == "1.5×", "faster speed label")
         check(Playback.steppedVolume(0.95, up: true) == 1.0, "volume stops at full")
         check(Playback.steppedVolume(0.05, up: false) == 0.0, "volume stops at silent")
+        check(Playback.skipTarget(from: 4, by: -10, duration: 100) == 0, "skip back stops at the start")
+        check(Playback.skipTarget(from: 95, by: 10, duration: 100) == 100, "skip forward stops at the end")
         check(SleepTimer.volumeFactor(remaining: 20) == 1 && SleepTimer.volumeFactor(remaining: 5) == 0.5
               && SleepTimer.volumeFactor(remaining: -1) == 0, "the sleep timer fades over its last ten seconds")
         check(SleepTimer.label(0) == "Off" && SleepTimer.label(-1) == "End of This Video" && SleepTimer.label(30) == "30 Minutes",
               "sleep timer menu labels")
-        check(Playback.skipTarget(from: 4, by: -10, duration: 100) == 0, "skip back stops at the start")
-        check(Playback.skipTarget(from: 95, by: 10, duration: 100) == 100, "skip forward stops at the end")
 
         // Resume
         check(!ResumeStore.isWorthKeeping(position: 3, duration: 600), "first seconds are not remembered")

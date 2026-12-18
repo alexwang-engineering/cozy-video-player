@@ -324,6 +324,7 @@ final class RootView: NSView {
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
         endObserver = NotificationCenter.default.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification, object: item, queue: .main) { [weak self] _ in
             self?.videoFinished()
+            self?.sleepAtEnd()
         }
         player.replaceCurrentItem(with: item)
 
@@ -389,11 +390,6 @@ final class RootView: NSView {
         guard let url = currentURL else { return }
         resume.forget(url)
         Thumbnails.forget(path: url.path)
-        if sleepChoice < 0 {
-            sleepChoice = 0
-            note("Sleep timer: stopped at the end. Good night.")
-            return
-        }
         if let next = Series.next(after: url) {
             nextUp.show(next: next, seconds: Prefs.flag(Prefs.autoNext) ? 8 : 0)
             needsLayout = true
@@ -537,6 +533,14 @@ final class RootView: NSView {
         sleepLastTick = nil
         note(choice == 0 ? "Sleep timer off"
              : choice < 0 ? "Pauses at the end of this video" : "Pauses after \(choice) minutes of watching")
+    }
+
+    /// "End of This Video": no countdown to the next one.
+    private func sleepAtEnd() {
+        guard sleepChoice < 0 else { return }
+        sleepChoice = 0
+        nextUp.hide()
+        note("Sleep timer: stopped at the end. Good night.")
     }
 
     private func endSleepFade() {
