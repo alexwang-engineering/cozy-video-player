@@ -26,6 +26,8 @@ enum SelfTest {
         check(formatTime(0) == "0:00", "zero seconds")
         check(formatTime(123.9) == "2:03", "minutes and seconds")
         check(formatTime(3723) == "1:02:03", "hours")
+        check(TonightRow.finderTarget("/System/Library/missing-\(UUID().uuidString)/a.mp4")?.path == "/System/Library"
+              && TonightRow.finderTarget("/System")?.path == "/System", "show in finder falls back to the nearest folder still there")
         check(formatTime(.nan) == "0:00", "not-a-number is shown as zero")
 
         // Speed, volume and skipping
