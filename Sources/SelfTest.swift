@@ -118,6 +118,8 @@ enum SelfTest {
         check(Tonight.heading(at: evening, calendar: london) == "Tonight", "21:37 is tonight")
         check(Tonight.heading(at: evening.addingTimeInterval(-6 * 3600), calendar: london) == "This afternoon", "15:37 is this afternoon")
         check(Tonight.heading(at: evening.addingTimeInterval(4 * 3600), calendar: london) == "Tonight", "01:37 is still tonight")
+        check(NextUpPanel.isAtEnd(position: 599, duration: 600) && !NextUpPanel.isAtEnd(position: 120, duration: 600),
+              "moving back from the end stops the next-video countdown")
         check(Tonight.countLabel(1) == "1 video to finish" && Tonight.countLabel(4) == "4 videos to finish", "count wording")
 
         // The same file reached through a symbolic link is one video, not two
