@@ -224,6 +224,9 @@ final class RootView: NSView {
 
     private func note(_ message: String) {
         infoLabel.stringValue = message
+        // VoiceOver reads it out too ("Volume 50%", "Went to 12:30"), which otherwise only shows for 4 s
+        NSAccessibility.post(element: window ?? self, notification: .announcementRequested,
+                             userInfo: [.announcement: message, .priority: NSAccessibilityPriorityLevel.high.rawValue])
         noteTimer?.invalidate()
         noteTimer = Timer.scheduledTimer(withTimeInterval: 4, repeats: false) { [weak self] _ in
             self?.noteTimer = nil
