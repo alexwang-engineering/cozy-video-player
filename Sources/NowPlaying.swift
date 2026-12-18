@@ -44,9 +44,13 @@ final class NowPlaying {
 
     private func handle(_ action: @escaping (RootView) -> Void) -> (MPRemoteCommandEvent) -> MPRemoteCommandHandlerStatus {
         { [weak self] _ in
-            guard let root = self?.root, root.hasVideo else { return .noActionableNowPlayingItem }
-            action(root)
-            return .success
+            // the menus' actions touch AppKit, so they run on the main thread whichever thread asks
+            let run = { () -> MPRemoteCommandHandlerStatus in
+                guard let root = self?.root, root.hasVideo else { return .noActionableNowPlayingItem }
+                action(root)
+                return .success
+            }
+            return Thread.isMainThread ? run() : DispatchQueue.main.sync(execute: run)
         }
     }
 
