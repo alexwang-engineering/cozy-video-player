@@ -213,8 +213,9 @@ final class RootView: NSView {
         guard noteTimer == nil, let item = player.currentItem, item.status == .readyToPlay else { return }
         let position = player.currentTime().seconds
         let duration = item.duration.seconds
-        var text = timeLeftLabel(position: position, duration: duration)
-        if duration.isFinite {
+        // a stream, or a file that reports no length: how far in, not "Stopped at"
+        var text = duration.isFinite && duration > 0 ? timeLeftLabel(position: position, duration: duration) : formatTime(position)
+        if duration.isFinite && duration > 0 {
             let rate = Double(max(speed, 0.1))
             text += " · ends \(Tonight.clock(Date().addingTimeInterval(max(0, duration - position) / rate)))"
         }

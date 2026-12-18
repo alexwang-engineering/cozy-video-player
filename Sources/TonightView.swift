@@ -65,6 +65,8 @@ final class TonightRow: NSView {
     private let label = NSTextField(labelWithString: "")
     private var hovering = false { didSet { needsDisplay = true } }
     private var axisX: CGFloat = 300
+    private var fullLabel: NSAttributedString?
+    private var shortLabel: NSAttributedString?
     private var scale: CGFloat = 14
 
     var minutesLeft: Double { max(0, entry.duration - entry.position) / 60 }
@@ -85,6 +87,7 @@ final class TonightRow: NSView {
         name.font = Typeface.text(16, .semibold)
         name.textColor = Palette.ink
         name.lineBreakMode = .byTruncatingMiddle
+        name.toolTip = name.stringValue   // long names are cut in the middle; the whole name on hover
         stopped.stringValue = "Stopped at \(formatTime(entry.position))"
         stopped.font = Typeface.figures(13)
         stopped.textColor = Palette.softInk
@@ -147,11 +150,13 @@ final class TonightRow: NSView {
         let ends = Tonight.clock(now.addingTimeInterval(left * 60))
         let text = NSMutableAttributedString(string: timeLeftLabel(position: entry.position, duration: entry.duration),
                                              attributes: [.font: Typeface.figures(14, .semibold), .foregroundColor: Palette.ink])
-        var rest = " · ends \(ends)"
+        let soft: [NSAttributedString.Key: Any] = [.font: Typeface.figures(14), .foregroundColor: Palette.softInk]
+        text.append(NSAttributedString(string: " · ends \(ends)", attributes: soft))
+        shortLabel = NSAttributedString(attributedString: text)
         if let nextMinutes {
-            rest += ", next in folder by \(Tonight.clock(now.addingTimeInterval((left + nextMinutes) * 60)))"
+            text.append(NSAttributedString(string: ", next in folder by \(Tonight.clock(now.addingTimeInterval((left + nextMinutes) * 60)))", attributes: soft))
         }
-        text.append(NSAttributedString(string: rest, attributes: [.font: Typeface.figures(14), .foregroundColor: Palette.softInk]))
+        fullLabel = text
         label.attributedStringValue = text
         setAccessibilityLabel("Carry on with \(name.stringValue). \(text.string).")
         needsLayout = true
@@ -172,7 +177,12 @@ final class TonightRow: NSView {
         } else {
             nextBar.path = nil
         }
+        if let fullLabel { label.attributedStringValue = fullLabel }
         label.sizeToFit()
+        if label.frame.width > bounds.width - labelX, let shortLabel {
+            label.attributedStringValue = shortLabel   // a narrow window: leave out the next video rather than cut a time in half
+            label.sizeToFit()
+        }
         label.frame = NSRect(x: labelX, y: (bounds.height - label.frame.height) / 2,
                              width: max(0, min(label.frame.width, bounds.width - labelX)), height: label.frame.height)
     }
