@@ -548,7 +548,8 @@ final class RootView: NSView {
     /// A folder dropped on the window: the episode to carry on with there, or else its first video.
     private func video(in folder: URL) -> URL? {
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) else { return nil }
-        let started = Set(names.filter { resume.position(for: folder.appendingPathComponent($0)) != nil })
+        let saved = Set(resume.entries().map(\.path))   // read once: this runs while a drag hovers
+        let started = Set(names.filter { saved.contains(ResumeStore.key(folder.appendingPathComponent($0))) })
         return Series.startingPoint(in: names, started: started).map { folder.appendingPathComponent($0) }
     }
 
