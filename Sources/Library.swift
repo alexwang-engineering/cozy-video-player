@@ -264,7 +264,7 @@ enum Subtitles {
 
     static func load(_ url: URL) -> [SubtitleCue]? {
         guard let data = try? Data(contentsOf: url), let text = decode(data) else { return nil }
-        let cues = parse(text)
+        let cues = parse(separatingCues(text))
         return cues.isEmpty ? nil : cues
     }
 }

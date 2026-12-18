@@ -68,6 +68,7 @@ enum SelfTest {
 
         // Time left
         check(timeLeftLabel(position: 600, duration: 2000) == "23 min left", "minutes left")
+        check(Subtitles.missingBlankLinesSample(), "cues with no blank line between them come apart")
         check(timeLeftLabel(position: 0, duration: 3900) == "1 hr 5 min left", "hours and minutes left")
         check(timeLeftLabel(position: 3570, duration: 3600) == "Under a minute left", "last minute")
         check(timeLeftLabel(position: 723, duration: 0) == "Stopped at 12:03", "unknown length")
