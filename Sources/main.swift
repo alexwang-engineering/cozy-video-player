@@ -167,7 +167,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         case #selector(subtitlesOff):
             menuItem.state = root?.subtitleFile == nil ? .on : .off
             return root?.hasVideo ?? false
-        case #selector(subtitlesEarlier), #selector(subtitlesLater): return root?.subtitleFile != nil
+        case #selector(subtitlesEarlier), #selector(subtitlesLater): return root?.canShiftSubtitles ?? false
         case #selector(toggleRoomLight): menuItem.state = Prefs.flag(Prefs.roomLight) ? .on : .off
         case #selector(toggleAutoNext): menuItem.state = Prefs.flag(Prefs.autoNext) ? .on : .off
         default: break

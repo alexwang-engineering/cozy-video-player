@@ -458,8 +458,11 @@ final class RootView: NSView {
     }
 
     /// Moves every subtitle a tenth of a second later or earlier, for files that are out of step.
+    /// Only subtitles read from a file can be shifted (the timing of ones inside the video is the video's).
+    var canShiftSubtitles: Bool { !cues.isEmpty }
+
     func shiftSubtitles(later: Bool) {
-        guard subtitleFile != nil else { return }
+        guard canShiftSubtitles else { return }
         subtitleDelay = Subtitles.steppedDelay(subtitleDelay, later: later)
         renderSubtitle(Subtitles.cue(at: player.currentTime().seconds - subtitleDelay, in: cues)?.text)
         note(Subtitles.delayLabel(subtitleDelay))
