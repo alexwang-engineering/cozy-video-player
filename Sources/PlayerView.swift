@@ -23,6 +23,10 @@ final class RootView: NSView {
     private(set) var currentURL: URL?
     private(set) var speed: Float = 1.0
     private(set) var subtitleFile: URL?
+    private(set) var sleepChoice = 0
+    private var sleepRemaining = 0.0
+    private var sleepLastTick: TimeInterval?
+    private var volumeBeforeFade: Float?
     private var cues: [SubtitleCue] = []
     private var currentCueText: String?
     private var statusObservation: NSKeyValueObservation?
@@ -218,6 +222,8 @@ final class RootView: NSView {
             let rate = Double(max(speed, 0.1))
             text += " · ends \(Tonight.clock(Date().addingTimeInterval(max(0, duration - position) / rate)))"
         }
+        if sleepChoice > 0 { text += " · pauses in \(Int((sleepRemaining / 60).rounded(.up))) min" }
+        if sleepChoice < 0 { text += " · pauses at the end" }
         if !isPlaying { text = "Paused · " + text }
         infoLabel.stringValue = text
     }
@@ -383,6 +389,11 @@ final class RootView: NSView {
         guard let url = currentURL else { return }
         resume.forget(url)
         Thumbnails.forget(path: url.path)
+        if sleepChoice < 0 {
+            sleepChoice = 0
+            note("Sleep timer: stopped at the end. Good night.")
+            return
+        }
         if let next = Series.next(after: url) {
             nextUp.show(next: next, seconds: Prefs.flag(Prefs.autoNext) ? 8 : 0)
             needsLayout = true
@@ -421,6 +432,7 @@ final class RootView: NSView {
     // MARK: Subtitles
 
     private func tick(_ seconds: Double) {
+        sleepTick()
         if !cues.isEmpty {
             let text = Subtitles.cue(at: seconds, in: cues)?.text
             if text != currentCueText { renderSubtitle(text) }
@@ -516,7 +528,44 @@ final class RootView: NSView {
     @objc func skipBack() { skip(by: -Playback.skipSeconds) }
     @objc func skipForward() { skip(by: Playback.skipSeconds) }
 
+    // MARK: Sleep timer
+
+    func setSleep(_ choice: Int) {
+        endSleepFade()
+        sleepChoice = choice
+        sleepRemaining = Double(max(choice, 0)) * 60
+        sleepLastTick = nil
+        note(choice == 0 ? "Sleep timer off"
+             : choice < 0 ? "Pauses at the end of this video" : "Pauses after \(choice) minutes of watching")
+    }
+
+    private func endSleepFade() {
+        guard let volume = volumeBeforeFade else { return }
+        player.volume = volume
+        volumeBeforeFade = nil
+    }
+
+    /// Counts down only while the video plays, fades the sound over the last seconds, then pauses.
+    private func sleepTick() {
+        guard sleepChoice > 0 else { return }
+        let now = CACurrentMediaTime()
+        defer { sleepLastTick = now }
+        guard isPlaying, let last = sleepLastTick else { return }
+        sleepRemaining -= min(now - last, 0.5)
+        if sleepRemaining <= SleepTimer.fadeSeconds {
+            if volumeBeforeFade == nil { volumeBeforeFade = player.volume }
+            player.volume = (volumeBeforeFade ?? 1) * SleepTimer.volumeFactor(remaining: sleepRemaining)
+        }
+        guard sleepRemaining <= 0 else { return }
+        player.pause()
+        rememberPosition()
+        endSleepFade()
+        sleepChoice = 0
+        note("Sleep timer: paused. Good night.")
+    }
+
     func changeVolume(up: Bool) {
+        endSleepFade()
         player.isMuted = false
         player.volume = Playback.steppedVolume(player.volume, up: up)
         note("Volume \(Int((player.volume * 100).rounded()))%")

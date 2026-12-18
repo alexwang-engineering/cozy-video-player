@@ -41,6 +41,23 @@ enum Playback {
     }
 }
 
+/// The sleep timer: pause at the end of this video, or after some minutes of watching,
+/// with the sound fading out over the last seconds.
+enum SleepTimer {
+    /// Menu choices: 0 is off, -1 is the end of this video, anything else is minutes of watching.
+    static let choices = [0, -1, 15, 30, 45, 60, 90]
+    static let fadeSeconds = 10.0
+
+    static func label(_ choice: Int) -> String {
+        choice == 0 ? "Off" : choice < 0 ? "End of This Video" : "\(choice) Minutes"
+    }
+
+    /// Full volume until the last `fadeSeconds`, then down to silent.
+    static func volumeFactor(remaining: Double) -> Float {
+        Float(min(1, max(0, remaining / fadeSeconds)))
+    }
+}
+
 /// "2:03" or "1:02:03".
 func formatTime(_ seconds: Double) -> String {
     guard seconds.isFinite, seconds >= 0 else { return "0:00" }
