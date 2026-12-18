@@ -218,8 +218,17 @@ final class TonightRow: NSView {
         switch event.keyCode {
         case 36, 49: onOpen?(entry.path)     // Return, Space
         case 51, 117: removeSelf()           // Delete, Forward Delete
+        case 125, 126: focusNeighbour(below: event.keyCode == 125)   // Down, Up
         default: super.keyDown(with: event)
         }
+    }
+
+    /// Down and Up move between the rows, as in a list.
+    private func focusNeighbour(below: Bool) {
+        let rows = superview?.subviews.compactMap { $0 as? TonightRow } ?? []
+        guard let index = rows.firstIndex(of: self) else { return }
+        let next = index + (below ? 1 : -1)
+        if rows.indices.contains(next) { window?.makeFirstResponder(rows[next]) }
     }
     override func accessibilityPerformPress() -> Bool { onOpen?(entry.path); return true }
     @objc private func removeSelf() { onRemove?(entry.path) }
