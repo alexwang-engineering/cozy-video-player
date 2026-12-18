@@ -25,6 +25,9 @@ enum SelfTest {
         // Time
         check(formatTime(0) == "0:00", "zero seconds")
         check(formatTime(123.9) == "2:03", "minutes and seconds")
+        check(GoToTime.seconds(from: " 1:02:03 ") == 3723 && GoToTime.seconds(from: "12:30") == 750 && GoToTime.seconds(from: "90") == 90,
+              "go to time reads h:mm:ss, m:ss and seconds")
+        check([":", "1:75", "-5", "a:10", "1:2:3:4", "", "1::2"].allSatisfy { GoToTime.seconds(from: $0) == nil }, "go to time refuses what is not a time")
         check(formatTime(3723) == "1:02:03", "hours")
         check(formatTime(.nan) == "0:00", "not-a-number is shown as zero")
 
