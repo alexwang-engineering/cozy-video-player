@@ -22,6 +22,7 @@ final class RootView: NSView {
     private let ambient = AmbientSampler()
     private(set) var currentURL: URL?
     private var audioGroup: AVMediaSelectionGroup?
+    private var subtitleGroup: AVMediaSelectionGroup?
     private(set) var speed: Float = 1.0
     private(set) var subtitleFile: URL?
     private var cues: [SubtitleCue] = []
@@ -322,10 +323,13 @@ final class RootView: NSView {
         }
         player.replaceCurrentItem(with: item)
         audioGroup = nil
+        subtitleGroup = nil
         Task { @MainActor [weak self] in
             let group = try? await item.asset.loadMediaSelectionGroup(for: .audible)
+            let subtitles = try? await item.asset.loadMediaSelectionGroup(for: .legible)
             guard let self, self.player.currentItem === item else { return }
             self.audioGroup = group
+            self.subtitleGroup = subtitles
         }
 
         cues = []
@@ -581,6 +585,45 @@ final class RootView: NSView {
         return name.isEmpty ? "Track \(number)" : name
     }
 
+    // MARK: Subtitles inside the video file
+
+    /// AVFoundation also lists a "Forced" copy of each language (only signs and foreign speech): not a choice here.
+    private var subtitleOptions: [AVMediaSelectionOption] {
+        guard let group = subtitleGroup else { return [] }
+        return AVMediaSelectionGroup.mediaSelectionOptions(from: group.options, withoutMediaCharacteristics: [.containsOnlyForcedSubtitles])
+    }
+
+    /// The subtitle tracks stored in the video itself, with the one showing marked.
+    var embeddedSubtitleChoices: [(name: String, showing: Bool)] {
+        guard let group = subtitleGroup, let item = player.currentItem else { return [] }
+        let showing = item.currentMediaSelection.selectedMediaOption(in: group)
+        let fromVideo = subtitleFile == currentURL
+        return subtitleOptions.enumerated().map { i, option in (Self.trackName(option, number: i + 1), fromVideo && option == showing) }
+    }
+
+    /// Shows one of them in this player's own subtitle style (so Bigger and Smaller work too).
+    func chooseEmbeddedSubtitles(_ index: Int) {
+        let options = subtitleOptions
+        guard let group = subtitleGroup, options.indices.contains(index), let item = player.currentItem else { return }
+        cues = []
+        subtitleFile = currentURL   // the subtitles come from the video itself
+        renderSubtitle(nil)
+        if !item.outputs.contains(where: { $0 is AVPlayerItemLegibleOutput }) {
+            let output = AVPlayerItemLegibleOutput()
+            output.suppressesPlayerRendering = true
+            output.setDelegate(self, queue: .main)
+            item.add(output)
+        }
+        item.select(options[index], in: group)
+        note("Subtitles: \(Self.trackName(options[index], number: index + 1))")
+    }
+
+    private func embeddedSubtitlesOff() {
+        guard let group = subtitleGroup, let item = player.currentItem,
+              item.currentMediaSelection.selectedMediaOption(in: group) != nil else { return }
+        item.select(nil, in: group)
+    }
+
     // MARK: Picture of the window (for the README and CI)
 
     /// Draws this view into a PNG without showing a window.
@@ -589,5 +632,21 @@ final class RootView: NSView {
         guard let rep = bitmapImageRepForCachingDisplay(in: bounds) else { return nil }
         cacheDisplay(in: bounds, to: rep)
         return rep.representation(using: .png, properties: [:])
+    }
+}
+
+extension RootView: AVPlayerItemLegibleOutputPushDelegate {
+    nonisolated func legibleOutput(_ output: AVPlayerItemLegibleOutput, didOutputAttributedStrings strings: [NSAttributedString],
+                                   nativeSampleBuffers: [Any], forItemTime itemTime: CMTime) {
+        let text = strings.map(\.string).joined(separator: "\n")
+        MainActor.assumeIsolated { self.showEmbeddedCue(text, from: output) }
+    }
+
+    private func showEmbeddedCue(_ text: String, from output: AVPlayerItemLegibleOutput) {
+        guard let item = player.currentItem, item.outputs.contains(output), let group = subtitleGroup,
+              item.currentMediaSelection.selectedMediaOption(in: group) != nil else { return }
+        // a subtitle file chosen since, or Subtitles Off, replaces the video's own
+        guard subtitleFile == currentURL, cues.isEmpty else { embeddedSubtitlesOff(); return }
+        renderSubtitle(text.isEmpty ? nil : text)
     }
 }

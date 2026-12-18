@@ -112,6 +112,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         subtitles.addItem(.separator())
         subtitles.addItem(item("Bigger Subtitles", #selector(biggerSubtitles), "+", [.command, .shift]))
         subtitles.addItem(item("Smaller Subtitles", #selector(smallerSubtitles), "-", [.command, .shift]))
+        subtitles.addItem(.separator())
+        let embeddedItem = NSMenuItem(title: "Subtitles in the Video", action: nil, keyEquivalent: "")
+        let embedded = NSMenu(title: "Subtitles in the Video")
+        embedded.delegate = self
+        embeddedItem.submenu = embedded
+        subtitles.addItem(embeddedItem)
         add(subtitles, to: main)
 
         let audio = NSMenu(title: "Audio")
@@ -141,6 +147,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         if menu.title == "Audio" { fillAudio(menu); return }
+        if menu.title == "Subtitles in the Video" { fillEmbeddedSubtitles(menu); return }
         guard menu.title == "Open Recent" else { return }
         menu.removeAllItems()
         let paths = recent.paths.filter { FileManager.default.fileExists(atPath: $0) }
@@ -173,6 +180,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             let entry = item(choice.name, #selector(chooseAudio(_:)), "", [])
             entry.tag = i
             entry.state = choice.playing ? .on : .off
+            menu.addItem(entry)
+        }
+    }
+
+    private func fillEmbeddedSubtitles(_ menu: NSMenu) {
+        menu.removeAllItems()
+        let choices = root?.embeddedSubtitleChoices ?? []
+        if choices.isEmpty {
+            let none = NSMenuItem(title: root?.hasVideo == true ? "None in This Video" : "No Video Open", action: nil, keyEquivalent: "")
+            none.isEnabled = false
+            menu.addItem(none)
+            return
+        }
+        for (i, choice) in choices.enumerated() {
+            let entry = item(choice.name, #selector(chooseEmbeddedSubtitles(_:)), "", [])
+            entry.tag = i
+            entry.state = choice.showing ? .on : .off
             menu.addItem(entry)
         }
     }
@@ -218,6 +242,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     @objc private func chooseSpeed(_ sender: NSMenuItem) { root?.setSpeed(Playback.speeds[sender.tag]) }
     @objc private func closeVideo() { root?.closeVideo() }
     @objc private func chooseAudio(_ sender: NSMenuItem) { root?.chooseAudio(sender.tag) }
+    @objc private func chooseEmbeddedSubtitles(_ sender: NSMenuItem) { root?.chooseEmbeddedSubtitles(sender.tag) }
     @objc private func playNextInFolder() { root?.playNextInFolder() }
     @objc private func toggleAutoNext() { Prefs.toggle(Prefs.autoNext) }
     @objc private func toggleRoomLight() { Prefs.toggle(Prefs.roomLight); root?.preferencesChanged() }
