@@ -9,12 +9,7 @@ enum SelfTest {
             if condition { print("  ok    \(name)") } else { failures += 1; print("  FAIL  \(name)") }
         }
 
-        let suite = "tonight-selftest-\(UUID().uuidString)"
-        guard let defaults = UserDefaults(suiteName: suite) else {
-            print("  FAIL  could not open a test settings store")
-            return 1
-        }
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = MemoryDefaults.make()
 
         // File types
         check(VideoKind.isVideo(URL(fileURLWithPath: "/tmp/a.MP4")), "upper-case extension is accepted")
@@ -127,7 +122,7 @@ enum SelfTest {
         try? manager.createDirectory(at: real, withIntermediateDirectories: true)
         try? manager.createSymbolicLink(at: link, withDestinationURL: real)
         manager.createFile(atPath: real.appendingPathComponent("a.mp4").path, contents: Data())
-        let linkStore = ResumeStore(defaults: UserDefaults(suiteName: "tonight-selftest-link")!)
+        let linkStore = ResumeStore(defaults: MemoryDefaults.make())
         linkStore.save(position: 100, duration: 1000, for: link.appendingPathComponent("a.mp4"))
         check(linkStore.position(for: real.appendingPathComponent("a.mp4")) == 100, "position found through a linked folder")
         linkStore.forget(real.appendingPathComponent("a.mp4"))
