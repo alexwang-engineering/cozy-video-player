@@ -132,6 +132,18 @@ enum SelfTest {
         check(linkStore.position(for: real.appendingPathComponent("a.mp4")) == 100, "position found through a linked folder")
         linkStore.forget(real.appendingPathComponent("a.mp4"))
         check(linkStore.entries().isEmpty, "forgetting by the real path removes it")
+        do {   // the menu's next-video check lists the folder at most every 10 s
+            let dir = FileManager.default.temporaryDirectory.appendingPathComponent("tonight-next-\(UUID().uuidString)")
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            for name in ["A.mp4", "B.mp4"] { FileManager.default.createFile(atPath: dir.appendingPathComponent(name).path, contents: Data()) }
+            let a = dir.appendingPathComponent("A.mp4"), now = Date()
+            let first = Series.nextForMenu(after: a, now: now)?.lastPathComponent
+            try? FileManager.default.removeItem(at: dir.appendingPathComponent("B.mp4"))
+            let soon = Series.nextForMenu(after: a, now: now.addingTimeInterval(1))?.lastPathComponent
+            let later = Series.nextForMenu(after: a, now: now.addingTimeInterval(11))
+            check(first == "B.mp4" && soon == "B.mp4" && later == nil, "the menu's next-video check is cached for 10 s, then looks again")
+            try? FileManager.default.removeItem(at: dir)
+        }
         UserDefaults.standard.removePersistentDomain(forName: "tonight-selftest-link")
         try? manager.removeItem(at: base)
 
