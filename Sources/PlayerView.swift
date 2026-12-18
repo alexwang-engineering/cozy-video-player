@@ -30,6 +30,7 @@ final class RootView: NSView {
     private var clockObserver: Any?
     private var endObserver: NSObjectProtocol?
     private var idleTimer: Timer?
+    private var nowPlaying: NowPlaying?
     private var noteTimer: Timer?
     private var chromeShown = true
     private var isFullScreen = false
@@ -110,6 +111,7 @@ final class RootView: NSView {
             DispatchQueue.main.async { self?.playingChanged() }
         }
         ambient.onFrame = { [weak self] image in self?.field.show(image, animated: true) }
+        nowPlaying = NowPlaying(player: player, root: self)
 
         showStart()
     }
