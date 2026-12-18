@@ -37,7 +37,7 @@ enum GoToTime {
 
 extension RootView {
     func askForTime() {
-        guard let item = player.currentItem, let window else { return }
+        guard let item = player.currentItem else { return }
         let duration = item.duration.seconds
         let field = NSTextField(string: formatTime(player.currentTime().seconds))
         field.frame = NSRect(x: 0, y: 0, width: 200, height: 24)
@@ -48,10 +48,10 @@ extension RootView {
         alert.addButton(withTitle: "Go")
         alert.addButton(withTitle: "Cancel")
         alert.window.initialFirstResponder = field
-        alert.beginSheetModal(for: window) { [weak self] response in
-            guard response == .alertFirstButtonReturn, let self else { return }
-            self.go(to: field.stringValue, duration: duration)
-        }
+        // Modal, not a sheet: while it is up the Playback menu's bare-key shortcuts (Space, the arrows)
+        // are switched off, so the arrows move the cursor in the box instead of skipping the video.
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        go(to: field.stringValue, duration: duration)
     }
 
     private func go(to text: String, duration: Double) {
