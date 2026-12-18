@@ -312,6 +312,7 @@ final class RootView: NSView {
         }
 
         rememberPosition()
+        if sleepChoice < 0 { sleepChoice = 0 }   // "End of This Video" was about the one you left
         nextUp.hide()
         currentURL = url
         recent.note(url)
