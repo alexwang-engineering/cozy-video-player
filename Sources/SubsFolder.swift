@@ -45,7 +45,7 @@ extension Subtitles {
          "B/Show.mkv", "B/Subs/Show/4_Thai.srt", "B/Subs/Show/2_English.srt", "B/Subs/Show/21_Chinese.srt",
          "C/Clip.mp4", "C/Clip.srt", "C/Subs/Clip.srt"].forEach(make)
         let a = sidecars(for: root.appendingPathComponent("A/Film.mp4")).map(\.lastPathComponent)
-        let b = sidecars(for: root.appendingPathComponent("B/Show.mkv")).first?.lastPathComponent
+        let b = subsFolderSidecars(for: root.appendingPathComponent("B/Show.mkv"), preferring: ["en"])?.first?.lastPathComponent
         let c = sidecars(for: root.appendingPathComponent("C/Clip.mp4")).map { $0.deletingLastPathComponent().lastPathComponent }
         let chinese = subsFolderSidecars(for: root.appendingPathComponent("B/Show.mkv"), preferring: ["zh-Hans"])?.first?.lastPathComponent
         return a == ["Film.srt"] && b == "2_English.srt" && c == ["C"] && chinese == "21_Chinese.srt"
