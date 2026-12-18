@@ -101,6 +101,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         }
         speedItem.submenu = speedMenu
         playback.addItem(speedItem)
+        playback.addItem(item("Faster", #selector(faster), ">", []))
+        playback.addItem(item("Slower", #selector(slower), "<", []))
         playback.addItem(.separator())
         playback.addItem(item("Next Video in Folder", #selector(playNextInFolder), arrow(NSRightArrowFunctionKey), [.command]))
         playback.addItem(item("Play Next Episode Automatically", #selector(toggleAutoNext), "", []))
@@ -193,6 +195,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     @objc private func skipForward() { root?.skipForward() }
     @objc private func volumeUp() { root?.volumeUp() }
     @objc private func volumeDown() { root?.volumeDown() }
+    @objc private func faster() { root.map { $0.setSpeed(Playback.nextSpeed(from: $0.speed, faster: true)) } }
+    @objc private func slower() { root.map { $0.setSpeed(Playback.nextSpeed(from: $0.speed, faster: false)) } }
     @objc private func chooseSpeed(_ sender: NSMenuItem) { root?.setSpeed(Playback.speeds[sender.tag]) }
     @objc private func closeVideo() { root?.closeVideo() }
     @objc private func playNextInFolder() { root?.playNextInFolder() }

@@ -30,6 +30,11 @@ enum SelfTest {
 
         // Speed, volume and skipping
         check(Playback.speedLabel(1.0) == "Normal", "normal speed label")
+        check(Playback.nextSpeed(from: 1, faster: true) == 1.25 && Playback.nextSpeed(from: 1, faster: false) == 0.75,
+              "> and < step through the speeds")
+        check(Playback.nextSpeed(from: 2, faster: true) == 2 && Playback.nextSpeed(from: 0.5, faster: false) == 0.5,
+              "speed stays at the fastest and slowest")
+        check(Playback.nextSpeed(from: 1.1, faster: true) == 1.25, "an in-between speed steps to the next in the list")
         check(Playback.speedLabel(1.5) == "1.5×", "faster speed label")
         check(Playback.steppedVolume(0.95, up: true) == 1.0, "volume stops at full")
         check(Playback.steppedVolume(0.05, up: false) == 0.0, "volume stops at silent")

@@ -24,6 +24,12 @@ enum Playback {
     static let skipSeconds: Double = 10
     static let volumeStep: Float = 0.1
 
+    /// The next speed in the list, faster or slower, staying at the ends.
+    static func nextSpeed(from speed: Float, faster: Bool) -> Float {
+        if faster { return speeds.first { $0 > speed + 0.001 } ?? speeds[speeds.count - 1] }
+        return speeds.last { $0 < speed - 0.001 } ?? speeds[0]
+    }
+
     static func speedLabel(_ speed: Float) -> String {
         speed == 1.0 ? "Normal" : String(format: "%g×", speed)
     }
