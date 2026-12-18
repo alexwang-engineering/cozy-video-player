@@ -34,6 +34,13 @@ enum Playback {
         return min(1, max(0, (next * 10).rounded() / 10))
     }
 
+    /// The volume a new launch starts at: the one saved last time, never silent, so a video
+    /// that seems to have no sound is not a surprise. Anything unreadable means full.
+    static func startVolume(saved: Double) -> Float {
+        guard saved.isFinite, saved > 0 else { return saved == 0 ? volumeStep : 1 }
+        return Float(min(1, max(Double(volumeStep), saved)))
+    }
+
     /// Where a skip lands, kept inside the video.
     static func skipTarget(from position: Double, by seconds: Double, duration: Double) -> Double {
         let upper = duration.isFinite && duration > 0 ? duration : .greatestFiniteMagnitude
@@ -274,9 +281,10 @@ enum Prefs {
     static let roomLight = "roomLightFollowsVideo"
     static let autoNext = "playNextAutomatically"
     static let subtitleScale = "subtitleScale"
+    static let volume = "volume"
 
     static func register() {
-        UserDefaults.standard.register(defaults: [roomLight: true, autoNext: true, subtitleScale: 1.0])
+        UserDefaults.standard.register(defaults: [roomLight: true, autoNext: true, subtitleScale: 1.0, volume: 1.0])
     }
 
     static func flag(_ key: String) -> Bool { UserDefaults.standard.bool(forKey: key) }

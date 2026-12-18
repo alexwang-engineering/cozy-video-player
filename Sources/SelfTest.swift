@@ -33,6 +33,9 @@ enum SelfTest {
         check(Playback.speedLabel(1.5) == "1.5×", "faster speed label")
         check(Playback.steppedVolume(0.95, up: true) == 1.0, "volume stops at full")
         check(Playback.steppedVolume(0.05, up: false) == 0.0, "volume stops at silent")
+        check(Playback.startVolume(saved: 0.3) == 0.3, "saved volume is used on the next launch")
+        check(Playback.startVolume(saved: 0) == Playback.volumeStep, "a launch never starts silent")
+        check(Playback.startVolume(saved: .nan) == 1 && Playback.startVolume(saved: 7) == 1, "an unreadable volume means full")
         check(Playback.skipTarget(from: 4, by: -10, duration: 100) == 0, "skip back stops at the start")
         check(Playback.skipTarget(from: 95, by: 10, duration: 100) == 100, "skip forward stops at the end")
 
