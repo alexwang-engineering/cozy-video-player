@@ -111,9 +111,9 @@ final class RootView: NSView {
             DispatchQueue.main.async { self?.playingChanged() }
         }
         ambient.onFrame = { [weak self] image in self?.field.show(image, animated: true) }
-        nowPlaying = NowPlaying(player: player, root: self)
 
         showStart()
+        nowPlaying = NowPlaying(player: player, root: self)
     }
 
     override var isFlipped: Bool { true }
