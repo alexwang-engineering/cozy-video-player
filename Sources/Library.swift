@@ -271,18 +271,37 @@ enum Subtitles {
         return sidecarNames(for: base, in: names).map { folder.appendingPathComponent($0) }
     }
 
-    /// The subtitle names that belong to a video called `base`, shortest first.
-    /// "Episode 1.srt" and "Episode 1.en.srt" belong to "Episode 1";
+    /// The subtitle names that belong to a video called `base`, best first: one in a language you
+    /// read ("Episode 1.chs.ass" for Chinese), then one with no language in its name, then the rest;
+    /// shortest first within each. "Episode 1.srt" and "Episode 1.en.srt" belong to "Episode 1";
     /// "Episode 10.srt" does not.
-    static func sidecarNames(for base: String, in names: [String]) -> [String] {
+    static func sidecarNames(for base: String, in names: [String], preferring languages: [String] = Locale.preferredLanguages) -> [String] {
         let wanted = base.lowercased()
+        let matching = names.filter { name in
+            guard extensions.contains((name as NSString).pathExtension.lowercased()) else { return false }
+            let stem = (name as NSString).deletingPathExtension.lowercased()
+            return stem == wanted || stem.hasPrefix(wanted + ".")
+        }
+        func rank(_ name: String) -> Int {
+            let tag = String((name as NSString).deletingPathExtension.lowercased().dropFirst(wanted.count))
+            let parts = Set(tag.split(whereSeparator: { ".-_& ".contains($0) }).map(String.init))
+            if parts.isEmpty { return languages.count }
+            return languages.firstIndex { !languageNames($0).isDisjoint(with: parts) } ?? languages.count + 1
+        }
+        return matching.sorted { (rank($0), $0.count) < (rank($1), $1.count) }
+    }
+
+    /// What subtitle files call a language in their names: "en", "eng", "english"; for Chinese also "chs", "简体" and the like.
+    static func languageNames(_ identifier: String) -> Set<String> {
+        let language = Locale(identifier: identifier).language
+        guard let code = language.languageCode else { return [] }
+        var names: Set<String> = [code.identifier.lowercased()]
+        if let three = code.identifier(.alpha3) { names.insert(three.lowercased()) }
+        if let english = Locale(identifier: "en").localizedString(forLanguageCode: code.identifier) { names.insert(english.lowercased()) }
+        if code.identifier == "zh" {
+            names.formUnion(["chs", "cht", "sc", "tc", "chi", "zho", "cn", "gb", "big5", "hans", "hant", "简体", "繁体", "中文", "简中", "繁中"])
+        }
         return names
-            .filter { name in
-                guard extensions.contains((name as NSString).pathExtension.lowercased()) else { return false }
-                let stem = (name as NSString).deletingPathExtension.lowercased()
-                return stem == wanted || stem.hasPrefix(wanted + ".")
-            }
-            .sorted { $0.count < $1.count }
     }
 
     static func load(_ url: URL) -> [SubtitleCue]? {

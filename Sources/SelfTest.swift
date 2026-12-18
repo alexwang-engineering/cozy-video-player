@@ -100,8 +100,15 @@ enum SelfTest {
         check(Subtitles.parse(spaced).map(\.text) == ["One", "Two"], "a blank line holding a space still ends a cue")
         check(Subtitles.stripTags("<b>a</b> < b {laughs} {\\an8}c") == "a < b {laughs} c", "only real tags are removed")
         let subtitleNames = ["Episode 1.mp4", "Episode 10.srt", "Episode 1.en.srt", "episode 1.SRT", "Episode 12.vtt", "Episode 1 notes.txt"]
-        check(Subtitles.sidecarNames(for: "Episode 1", in: subtitleNames) == ["episode 1.SRT", "Episode 1.en.srt"], "episode 1 does not take episode 10's subtitles")
+        check(Subtitles.sidecarNames(for: "Episode 1", in: subtitleNames, preferring: ["de"]) == ["episode 1.SRT", "Episode 1.en.srt"], "episode 1 does not take episode 10's subtitles")
         check(Subtitles.sidecarNames(for: "Episode 2", in: subtitleNames).isEmpty, "no subtitles found when none match")
+        let languages = ["Show.en.srt", "Show.srt", "Show.chs&eng.srt", "Show.fr.srt"]
+        check(Subtitles.sidecarNames(for: "Show", in: languages, preferring: ["zh-Hans-GB", "en-GB"]) == ["Show.chs&eng.srt", "Show.en.srt", "Show.srt", "Show.fr.srt"],
+              "subtitles in the languages you read come first, in your order")
+        check(Subtitles.sidecarNames(for: "Show", in: languages, preferring: ["de"]).first == "Show.srt",
+              "with none in your language, one with no language in its name comes first")
+        check(Subtitles.sidecarNames(for: "Show", in: ["Show.English.srt", "Show.简体.srt"], preferring: ["en"]).first == "Show.English.srt",
+              "a language written out in full is understood")
         let chinese = "1\n00:00:01,000 --> 00:00:02,000\n你好\n"
         let gb = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(CFStringEncodings.GB_18030_2000.rawValue)))
         if let data = chinese.data(using: gb) {
