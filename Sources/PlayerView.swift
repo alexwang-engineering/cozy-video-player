@@ -535,14 +535,16 @@ final class RootView: NSView {
 
     private func droppedFile(_ pasteboard: NSPasteboard) -> URL? {
         let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+        // a video and its subtitle file dropped together: the video, whichever came first
+        // (a subtitle file with the same name next to it is then picked up by itself)
         for url in urls {
             if (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
                 if let video = video(in: url) { return video }
-            } else if VideoKind.isVideo(url) || (hasVideo && Subtitles.extensions.contains(url.pathExtension.lowercased())) {
+            } else if VideoKind.isVideo(url) {
                 return url
             }
         }
-        return nil
+        return hasVideo ? urls.first { Subtitles.extensions.contains($0.pathExtension.lowercased()) } : nil
     }
 
     /// A folder dropped on the window: the episode to carry on with there, or else its first video.
