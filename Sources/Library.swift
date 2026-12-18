@@ -170,11 +170,10 @@ enum Series {
         return folder.appendingPathComponent(name)
     }
 
+    /// The video Next would come from: so back and forward always follow the same order,
+    /// whatever order Next uses (Finder's, or episode numbers such as 第十集).
     static func previous(before current: String, in names: [String]) -> String? {
-        let videos = names.filter(VideoKind.isVideoName)
-            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
-        guard let index = videos.firstIndex(of: current), index > 0 else { return nil }
-        return videos[index - 1]
+        names.filter(VideoKind.isVideoName).first { $0 != current && next(after: $0, in: names) == current }
     }
 
     static func previous(before url: URL) -> URL? {
