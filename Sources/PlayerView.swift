@@ -432,7 +432,9 @@ final class RootView: NSView {
         }
         if Int(seconds * 10) % 10 == 0 { updateInfo() }
         // Save the place every 15 s while playing, so a crash or forced restart loses little.
-        if isPlaying, Date().timeIntervalSince(lastAutosave) >= 15 {
+        // Not in the first second: a video just opened has not yet been moved to its saved
+        // place, and saving 0 there would forget it.
+        if isPlaying, seconds >= 1, Date().timeIntervalSince(lastAutosave) >= 15 {
             lastAutosave = Date()
             rememberPosition()
         }
