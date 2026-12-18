@@ -169,6 +169,20 @@ enum Series {
               let name = next(after: url.lastPathComponent, in: names) else { return nil }
         return folder.appendingPathComponent(name)
     }
+
+    static func previous(before current: String, in names: [String]) -> String? {
+        let videos = names.filter(VideoKind.isVideoName)
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        guard let index = videos.firstIndex(of: current), index > 0 else { return nil }
+        return videos[index - 1]
+    }
+
+    static func previous(before url: URL) -> URL? {
+        let folder = url.deletingLastPathComponent()
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path),
+              let name = previous(before: url.lastPathComponent, in: names) else { return nil }
+        return folder.appendingPathComponent(name)
+    }
 }
 
 struct SubtitleCue: Equatable {

@@ -404,6 +404,13 @@ final class RootView: NSView {
 
     var hasNextInFolder: Bool { currentURL.flatMap(Series.next(after:)) != nil }
 
+    @objc func playPreviousInFolder() {
+        guard let url = currentURL else { return }
+        if let previous = Series.previous(before: url) { loadVideo(previous) } else { note("This is the first video in its folder.") }
+    }
+
+    var hasPreviousInFolder: Bool { currentURL.flatMap(Series.previous(before:)) != nil }
+
     /// Saves where the current video is, so it can carry on from there next time.
     func rememberPosition() {
         guard let url = currentURL, let item = player.currentItem, item.status == .readyToPlay else { return }
