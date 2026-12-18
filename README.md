@@ -120,7 +120,8 @@ picture in picture work.
 ### Next episode
 
 When a video ends, a card offers the next video in the same folder and starts
-it after 8 seconds unless you press Not now (Return plays now, Esc stays). It
+it after 8 seconds unless you press Not now (Return plays now, Esc stays) or
+go back in the video. It
 sits at the top right so it never covers the playback bar.
 **Playback → Play Next Episode Automatically** turns the countdown off.
 

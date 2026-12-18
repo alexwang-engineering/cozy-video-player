@@ -459,14 +459,26 @@ final class NextUpPanel: NSVisualEffectView {
         countdown.stringValue = seconds > 0 ? "Starts in \(seconds) seconds" : "Press Play now when you are ready"
         isHidden = false
         timer?.invalidate()
-        guard seconds > 0 else { return }
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             guard let self else { return }
+            // Moved back from the end (the scrubber, a chapter, Go to Time, the media keys): no next video.
+            if !self.stillAtEnd() { self.hide(); return }
+            guard seconds > 0 else { return }   // no countdown: the card only waits
             self.secondsLeft -= 1
             if self.secondsLeft <= 0 { self.playPressed() } else {
                 self.countdown.stringValue = self.secondsLeft == 1 ? "Starts in 1 second" : "Starts in \(self.secondsLeft) seconds"
             }
         }
+    }
+
+    /// Whether the video under the card is still at its end.
+    private func stillAtEnd() -> Bool {
+        guard let player = (superview as? RootView)?.player, let item = player.currentItem else { return true }
+        return NextUpPanel.isAtEnd(position: player.currentTime().seconds, duration: item.duration.seconds)
+    }
+
+    static func isAtEnd(position: Double, duration: Double) -> Bool {
+        !duration.isFinite || !position.isFinite || position >= duration - 2
     }
 
     func hide() {
