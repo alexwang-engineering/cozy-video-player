@@ -31,6 +31,7 @@ enum SelfTest {
         // Speed, volume and skipping
         check(Playback.speedLabel(1.0) == "Normal", "normal speed label")
         check(Playback.speedLabel(1.5) == "1.5×", "faster speed label")
+        check(Subtitles.subsFolderSample(), "subtitles in a Subs folder are found")
         check(Playback.steppedVolume(0.95, up: true) == 1.0, "volume stops at full")
         check(Playback.steppedVolume(0.05, up: false) == 0.0, "volume stops at silent")
         check(Playback.skipTarget(from: 4, by: -10, duration: 100) == 0, "skip back stops at the start")
