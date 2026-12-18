@@ -83,6 +83,8 @@ enum SelfTest {
         // Next episode
         let folder = ["Show S01E10.mp4", "Show S01E2.mp4", "Show S01E1.mp4", "notes.txt", ".hidden.mp4", "cover.jpg"]
         check(Series.next(after: "Show S01E1.mp4", in: folder) == "Show S01E2.mp4", "episode 2 follows episode 1")
+        check(Series.startingPoint(in: folder, started: ["Show S01E2.mp4"]) == "Show S01E2.mp4", "a dropped folder carries on with the episode stopped part-way")
+        check(Series.startingPoint(in: folder, started: []) == "Show S01E1.mp4", "otherwise a dropped folder starts at its first episode")
         check(Series.next(after: "Show S01E2.mp4", in: folder) == "Show S01E10.mp4", "episode 10 follows episode 2, not 1")
         check(Series.next(after: "Show S01E10.mp4", in: folder) == nil, "nothing after the last episode")
 

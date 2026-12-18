@@ -163,6 +163,13 @@ enum Series {
         return videos[index + 1]
     }
 
+    /// Where to start in a folder: the first video stopped part-way, otherwise the first video.
+    static func startingPoint(in names: [String], started: Set<String>) -> String? {
+        let videos = names.filter(VideoKind.isVideoName)
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        return videos.first { started.contains($0) } ?? videos.first
+    }
+
     static func next(after url: URL) -> URL? {
         let folder = url.deletingLastPathComponent()
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path),

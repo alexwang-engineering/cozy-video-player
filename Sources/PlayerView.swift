@@ -534,8 +534,22 @@ final class RootView: NSView {
     // MARK: Drag and drop (a subtitle file can be dropped on a playing video too)
 
     private func droppedFile(_ pasteboard: NSPasteboard) -> URL? {
-        let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]
-        return urls?.first { VideoKind.isVideo($0) || (hasVideo && Subtitles.extensions.contains($0.pathExtension.lowercased())) }
+        let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+        for url in urls {
+            if (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
+                if let video = video(in: url) { return video }
+            } else if VideoKind.isVideo(url) || (hasVideo && Subtitles.extensions.contains(url.pathExtension.lowercased())) {
+                return url
+            }
+        }
+        return nil
+    }
+
+    /// A folder dropped on the window: the episode to carry on with there, or else its first video.
+    private func video(in folder: URL) -> URL? {
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) else { return nil }
+        let started = Set(names.filter { resume.position(for: folder.appendingPathComponent($0)) != nil })
+        return Series.startingPoint(in: names, started: started).map { folder.appendingPathComponent($0) }
     }
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
