@@ -140,8 +140,8 @@ Subtitles menu, and make the text bigger or smaller.
 ### When a file cannot be played
 
 Tonight uses the video support built into macOS and adds no decoders. MP4, MOV
-and M4V play reliably; AVI, MKV and WEBM play only when macOS can read what is
-inside them. When it cannot, the player says so and what to try instead:
+and M4V play reliably; AVI, MKV, WEBM, 3GP, MPG and camcorder MTS/M2TS/TS files
+play only when macOS can read what is inside them. When it cannot, the player says so and what to try instead:
 
 ![The start screen with the message "This video could not be played: macOS cannot read what is inside this MKV file. MP4, MOV and M4V files work best."](docs/screenshots/cannot-play.jpg)
 

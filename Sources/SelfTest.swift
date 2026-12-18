@@ -19,6 +19,7 @@ enum SelfTest {
         // File types
         check(VideoKind.isVideo(URL(fileURLWithPath: "/tmp/a.MP4")), "upper-case extension is accepted")
         check(VideoKind.isVideo(URL(fileURLWithPath: "/tmp/a.mkv")), "mkv is accepted")
+        check(VideoKind.moreTypesSample(), "phone, DVD and camcorder files are accepted")
         check(!VideoKind.isVideo(URL(fileURLWithPath: "/tmp/a.txt")), "text file is refused")
         check(!VideoKind.isVideo(URL(string: "https://example.com/a.mp4")!), "web address is refused")
 
