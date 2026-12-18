@@ -463,7 +463,7 @@ final class RootView: NSView {
             note("“\(file.lastPathComponent)” has no subtitles this player can read.")
             return
         }
-        subtitlesWanted = true
+        if announce { subtitlesWanted = true }   // only a file you chose turns them back on, not one picked for you
         cues = loaded
         subtitleFile = file
         renderSubtitle(Subtitles.cue(at: player.currentTime().seconds, in: cues)?.text)
