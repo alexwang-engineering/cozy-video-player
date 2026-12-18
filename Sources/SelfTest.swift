@@ -36,6 +36,13 @@ enum SelfTest {
         check(Playback.skipTarget(from: 4, by: -10, duration: 100) == 0, "skip back stops at the start")
         check(Playback.skipTarget(from: 95, by: 10, duration: 100) == 100, "skip forward stops at the end")
 
+        // Now Playing
+        let playing = NowPlaying.info(title: "E1", position: 61, duration: 1200, rate: 1)
+        check(playing["title"] as? String == "E1" && playing["playbackDuration"] as? Double == 1200
+              && playing["MPNowPlayingInfoPropertyElapsedPlaybackTime"] as? Double == 61, "Now Playing shows the name and the time")
+        check(NowPlaying.info(title: "x", position: .nan, duration: .nan, rate: 0)["playbackDuration"] == nil,
+              "Now Playing leaves out a length it does not know")
+
         // Resume
         check(!ResumeStore.isWorthKeeping(position: 3, duration: 600), "first seconds are not remembered")
         check(!ResumeStore.isWorthKeeping(position: 595, duration: 600), "the very end is not remembered")

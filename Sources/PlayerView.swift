@@ -30,6 +30,7 @@ final class RootView: NSView {
     private var clockObserver: Any?
     private var endObserver: NSObjectProtocol?
     private var idleTimer: Timer?
+    private var nowPlaying: NowPlaying?
     private var noteTimer: Timer?
     private var chromeShown = true
     private var isFullScreen = false
@@ -112,6 +113,7 @@ final class RootView: NSView {
         ambient.onFrame = { [weak self] image in self?.field.show(image, animated: true) }
 
         showStart()
+        nowPlaying = NowPlaying(player: player, root: self)
     }
 
     override var isFlipped: Bool { true }
