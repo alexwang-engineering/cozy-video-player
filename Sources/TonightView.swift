@@ -458,6 +458,9 @@ final class NextUpPanel: NSVisualEffectView {
         secondsLeft = seconds
         countdown.stringValue = seconds > 0 ? "Starts in \(seconds) seconds" : "Press Play now when you are ready"
         isHidden = false
+        // VoiceOver: say that it appeared, since it may start the next video by itself
+        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested,
+                             userInfo: [.announcement: "Up next: \(name.stringValue). \(countdown.stringValue).", .priority: NSAccessibilityPriorityLevel.high.rawValue])
         timer?.invalidate()
         guard seconds > 0 else { return }
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
