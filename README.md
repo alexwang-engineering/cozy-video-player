@@ -135,6 +135,10 @@ Windows-1252 in turn. A file next to the video with the same name loads by
 itself; you can also drop one on a playing video or choose one from the
 Subtitles menu, and make the text bigger or smaller.
 
+When there is none beside the video, Tonight also looks in a `Subs`,
+`Subtitles` or `字幕` folder next to it, as downloads often have, and prefers a
+file whose name says a language you read (`2_English.srt`, `21_Chinese.srt`).
+
 ![A Sintel scene with a Chinese subtitle line read from the .srt file next to the video](docs/screenshots/subtitles-chinese.jpg)
 
 ### When a file cannot be played
