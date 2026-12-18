@@ -368,6 +368,7 @@ final class RootView: NSView {
             if let subtitleFile { message += (message.isEmpty ? "" : " · ") + "subtitles from \(subtitleFile.lastPathComponent)" }
             player.rate = speed
             if message.isEmpty { updateInfo() } else { note(message) }
+            warnIfPictureCannotPlay(item)
         case .failed:
             let needsDecoder = VideoKind.mayWork.contains(url.pathExtension.lowercased())
             showStart(message: ("This video could not be played",
@@ -376,6 +377,19 @@ final class RootView: NSView {
                                     : "The file may be damaged or unfinished. Try another video."))
         default:
             break
+        }
+    }
+
+    /// A file whose sound macOS can play but whose picture it cannot (VP9 in MP4, for example) plays as
+    /// sound behind a blank picture. Say so, rather than leave it looking broken.
+    private func warnIfPictureCannotPlay(_ item: AVPlayerItem) {
+        Task { @MainActor [weak self] in
+            let tracks = (try? await item.asset.loadTracks(withMediaType: .video)) ?? []
+            var canShow = tracks.isEmpty
+            for track in tracks where (try? await track.load(.isPlayable)) == true { canShow = true }
+            guard !canShow, let self, item === self.player.currentItem else { return }
+            self.note("macOS cannot show the picture in this file, so only the sound plays. Video in H.264 or HEVC works best.")
+            self.noteTimer?.fireDate = Date().addingTimeInterval(12)   // a longer note, time to read it
         }
     }
 
