@@ -327,7 +327,8 @@ final class RootView: NSView {
         renderSubtitle(nil)
         if let sidecar = Subtitles.sidecars(for: url).first { useSubtitles(sidecar, announce: false) }
 
-        if let chosen = subtitleChoices.file(for: url) { useSubtitles(chosen, announce: false) }   // one you picked before wins
+        if subtitleChoices.isOff(for: url) { cues = []; subtitleFile = nil; renderSubtitle(nil) }   // you turned them off for this video
+        else if let chosen = subtitleChoices.file(for: url) { useSubtitles(chosen, announce: false) }   // one you picked before wins
         // Light the window with the frame where this video stopped, before the first new frame arrives.
         let start = resume.position(for: url) ?? 0
         Thumbnails.load(path: url.path, position: start) { [weak self] image in
@@ -483,7 +484,7 @@ final class RootView: NSView {
         cues = []
         subtitleFile = nil
         renderSubtitle(nil)
-        if let currentURL { subtitleChoices.remember(nil, for: currentURL) }
+        if let currentURL { subtitleChoices.turnOff(for: currentURL) }
         note("Subtitles off")
     }
 

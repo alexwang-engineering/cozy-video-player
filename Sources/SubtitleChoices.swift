@@ -19,11 +19,20 @@ struct SubtitleChoices {
         return URL(fileURLWithPath: path)
     }
 
+    /// Whether you turned subtitles off for this video (so files next to it are not used either).
+    func isOff(for video: URL) -> Bool {
+        pairs.last(where: { $0.count == 2 && $0[0] == ResumeStore.key(video) })?[1] == ""
+    }
+
+    func turnOff(for video: URL) { store("", for: video) }
+
     /// Remembers `subtitle` for `video`; nil forgets it.
-    func remember(_ subtitle: URL?, for video: URL) {
+    func remember(_ subtitle: URL?, for video: URL) { store(subtitle?.path, for: video) }
+
+    private func store(_ path: String?, for video: URL) {
         let videoKey = ResumeStore.key(video)
         var kept = pairs.filter { $0.first != videoKey }
-        if let subtitle { kept.append([videoKey, subtitle.path]) }
+        if let path { kept.append([videoKey, path]) }
         defaults.set(Array(kept.suffix(Self.limit)), forKey: Self.key)
     }
 }

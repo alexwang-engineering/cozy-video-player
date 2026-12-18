@@ -140,6 +140,11 @@ enum SelfTest {
         manager.createFile(atPath: picked.path, contents: Data())
         choices.remember(nil, for: real.appendingPathComponent("a.mp4"))
         check(choices.file(for: real.appendingPathComponent("a.mp4")) == nil, "subtitles off forgets the picked file")
+        choices.turnOff(for: real.appendingPathComponent("a.mp4"))
+        check(choices.isOff(for: real.appendingPathComponent("a.mp4")) && choices.file(for: real.appendingPathComponent("a.mp4")) == nil,
+              "subtitles off is remembered for the video")
+        choices.remember(picked, for: real.appendingPathComponent("a.mp4"))
+        check(!choices.isOff(for: real.appendingPathComponent("a.mp4")), "picking a file again turns them back on")
         linkStore.forget(real.appendingPathComponent("a.mp4"))
         check(linkStore.entries().isEmpty, "forgetting by the real path removes it")
         UserDefaults.standard.removePersistentDomain(forName: "tonight-selftest-link")
