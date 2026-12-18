@@ -241,8 +241,10 @@ enum Subtitles {
                 continue
             }
             let next: Character? = index + 1 < characters.count ? characters[index + 1] : nil
-            if character == "<", let next, next.isLetter || next == "/" { closing = ">"; continue }
-            if character == "{", next == "\\" { closing = "}"; continue }
+            // a tag only if it is closed later on: "if a<b then stop" keeps its words
+            let closes = { (end: Character) in characters[(index + 1)...].contains(end) }
+            if character == "<", let next, next.isLetter || next == "/", closes(">") { closing = ">"; continue }
+            if character == "{", next == "\\", closes("}") { closing = "}"; continue }
             out.append(character)
         }
         return out
