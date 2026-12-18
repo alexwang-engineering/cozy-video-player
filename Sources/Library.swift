@@ -288,7 +288,9 @@ enum Subtitles {
             if parts.isEmpty { return languages.count * 2 }
             // a file in the script you read (简体 for zh-Hans) before one in the other script (繁體)
             for (i, language) in languages.enumerated() {
-                if !languageNames(language).isDisjoint(with: parts) { return i * 2 }
+                // "zh-Hant" carries the plain "zh" too: a tag naming the other script never counts as yours
+                let otherScript = languageNames(language, anyScript: true).subtracting(languageNames(language))
+                if !languageNames(language).isDisjoint(with: parts), otherScript.isDisjoint(with: parts) { return i * 2 }
                 if !languageNames(language, anyScript: true).isDisjoint(with: parts) { return i * 2 + 1 }
             }
             return languages.count * 2 + 1
@@ -306,8 +308,8 @@ enum Subtitles {
         if let english = Locale(identifier: "en").localizedString(forLanguageCode: code.identifier) { names.insert(english.lowercased()) }
         if code.identifier == "zh" {
             names.formUnion(["chi", "zho", "中文", "中字"])
-            let simplified: Set<String> = ["chs", "sc", "cn", "gb", "hans", "简体", "簡體", "简中", "簡中", "简"]
-            let traditional: Set<String> = ["cht", "tc", "tw", "hk", "big5", "hant", "繁体", "繁體", "繁中", "繁"]
+            let simplified: Set<String> = ["chs", "sc", "cn", "gb", "hans", "简体", "簡體", "简中", "簡中", "简", "简体中文", "簡體中文"]
+            let traditional: Set<String> = ["cht", "tc", "tw", "hk", "big5", "hant", "繁体", "繁體", "繁中", "繁", "繁体中文", "繁體中文"]
             let region = language.region?.identifier
             let readsTraditional = language.script?.identifier == "Hant" || ["TW", "HK", "MO"].contains(region ?? "")
             if anyScript { names.formUnion(simplified.union(traditional)) }
