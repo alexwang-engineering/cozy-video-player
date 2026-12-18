@@ -40,6 +40,7 @@ enum SelfTest {
         check(!ResumeStore.isWorthKeeping(position: 3, duration: 600), "first seconds are not remembered")
         check(!ResumeStore.isWorthKeeping(position: 595, duration: 600), "the very end is not remembered")
         check(ResumeStore.isWorthKeeping(position: 120, duration: 600), "the middle is remembered")
+        check(ResumeStore.creditsSample(), "stopping in the credits counts as finished")
 
         let store = ResumeStore(defaults: defaults)
         let film = URL(fileURLWithPath: "/tmp/film.mp4")
