@@ -7,6 +7,8 @@ extension Subtitles {
     static func separatingCues(_ text: String) -> String {
         let lines = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
             .components(separatedBy: "\n")
+            // A "blank" line holding spaces or a tab still ends a cue.
+            .map { $0.trimmingCharacters(in: .whitespaces).isEmpty ? "" : $0 }
         let isWebVTT = lines.first?.hasPrefix("WEBVTT") == true || lines.first?.hasPrefix("\u{FEFF}WEBVTT") == true
         var out: [String] = []
         for line in lines {
@@ -33,7 +35,8 @@ extension Subtitles {
         let text = "1\n00:00:01,000 --> 00:00:02,000\nFirst\n2\n00:00:03,000 --> 00:00:04,000\nSecond\n\n3\n00:00:05,000 --> 00:00:06,000\nThird\n"
         let cues = parse(separatingCues(text)).map(\.text)
         let webVTT = parse(separatingCues("WEBVTT\n\n00:01.000 --> 00:02.000\nOne\n00:03.000 --> 00:04.000\nTwo\n")).map(\.text)
+        let spaces = parse(separatingCues("1\n00:00:01,000 --> 00:00:02,000\nFirst\n \n2\n00:00:03,000 --> 00:00:04,000\nSecond\n")).map(\.text)
         let arrow = parse(separatingCues("1\n00:00:01,000 --> 00:00:02,000\nFirst\nA --> B\n")).map(\.text)
-        return cues == ["First", "Second", "Third"] && webVTT == ["One", "Two"] && arrow.count == 1 && arrow[0].hasPrefix("First\nA --")
+        return cues == ["First", "Second", "Third"] && webVTT == ["One", "Two"] && spaces == ["First", "Second"] && arrow.count == 1 && arrow[0].hasPrefix("First\nA --")
     }
 }
