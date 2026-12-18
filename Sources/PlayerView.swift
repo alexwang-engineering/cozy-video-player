@@ -362,7 +362,7 @@ final class RootView: NSView {
             var message = ""
             if let position = resume.position(for: url) {
                 // Exact, so a file with few key frames does not jump far past where you stopped.
-                player.seek(to: CMTime(seconds: position, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+                player.seek(to: CMTime(seconds: ResumeStore.startPoint(position), preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
                 message = "Carried on from \(formatTime(position))"
             }
             if let subtitleFile { message += (message.isEmpty ? "" : " · ") + "subtitles from \(subtitleFile.lastPathComponent)" }

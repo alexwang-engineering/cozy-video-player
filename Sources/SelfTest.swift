@@ -45,6 +45,7 @@ enum SelfTest {
         let film = URL(fileURLWithPath: "/tmp/film.mp4")
         store.save(position: 120, duration: 600, for: film)
         check(store.position(for: film) == 120, "saved position is read back")
+        check(ResumeStore.leadInSample(), "carrying on starts 5 seconds back")
         store.save(position: 598, duration: 600, for: film)
         check(store.position(for: film) == nil, "finishing a video forgets its position")
         for i in 0..<(ResumeStore.limit + 5) {
