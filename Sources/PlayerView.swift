@@ -25,6 +25,8 @@ final class RootView: NSView {
     private(set) var subtitleFile: URL?
     private var cues: [SubtitleCue] = []
     private var currentCueText: String?
+    /// Turned off with Subtitles Off, so the next episode doesn't switch them on again by itself.
+    private var subtitlesWanted = true
     private var statusObservation: NSKeyValueObservation?
     private var playingObservation: NSKeyValueObservation?
     private var clockObserver: Any?
@@ -324,7 +326,7 @@ final class RootView: NSView {
         cues = []
         subtitleFile = nil
         renderSubtitle(nil)
-        if let sidecar = Subtitles.sidecars(for: url).first { useSubtitles(sidecar, announce: false) }
+        if subtitlesWanted, let sidecar = Subtitles.sidecars(for: url).first { useSubtitles(sidecar, announce: false) }
 
         // Light the window with the frame where this video stopped, before the first new frame arrives.
         let start = resume.position(for: url) ?? 0
@@ -463,6 +465,7 @@ final class RootView: NSView {
         }
         cues = loaded
         subtitleFile = file
+        subtitlesWanted = true
         renderSubtitle(Subtitles.cue(at: player.currentTime().seconds, in: cues)?.text)
         if announce { note("Subtitles from \(file.lastPathComponent)") }
     }
@@ -477,6 +480,7 @@ final class RootView: NSView {
     }
 
     @objc func subtitlesOff() {
+        subtitlesWanted = false
         cues = []
         subtitleFile = nil
         renderSubtitle(nil)
