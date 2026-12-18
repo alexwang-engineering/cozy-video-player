@@ -21,7 +21,7 @@ enum MuteItem {
         @objc func toggle() { root()?.toggleMute() }
         func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
             menuItem.state = root()?.player.isMuted == true ? .on : .off
-            return root() != nil
+            return root()?.hasVideo ?? false   // with no video open the key would mute the next one unseen
         }
     }
 }
