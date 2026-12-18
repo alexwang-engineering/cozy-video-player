@@ -1,6 +1,7 @@
 import AppKit
 import AVFoundation
 import CoreImage
+import ImageIO
 
 /// Takes a small, soft copy of the picture four times a second, so the window around the video
 /// can be filled with the picture's own light.
@@ -9,6 +10,8 @@ final class AmbientSampler {
         kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
     ])
     private weak var item: AVPlayerItem?
+    /// Frames come out as recorded; a phone video filmed upright is turned only when shown.
+    private var orientation = CGImagePropertyOrientation.up
     private var timer: Timer?
     var onFrame: ((CGImage) -> Void)?
 
@@ -18,6 +21,24 @@ final class AmbientSampler {
         detach()
         newItem.add(output)
         item = newItem
+        orientation = .up
+        let asset = newItem.asset
+        Task { @MainActor [weak self] in
+            guard let track = try? await asset.loadTracks(withMediaType: .video).first,
+                  let transform = try? await track.load(.preferredTransform),
+                  let self, self.item === newItem else { return }
+            self.orientation = Self.orientation(of: transform)
+        }
+    }
+
+    /// The turn a video track's transform makes: upright, a quarter turn either way, or upside down.
+    static func orientation(of transform: CGAffineTransform) -> CGImagePropertyOrientation {
+        switch (transform.a.rounded(), transform.b.rounded(), transform.c.rounded(), transform.d.rounded()) {
+        case (0, 1, -1, 0): return .right
+        case (0, -1, 1, 0): return .left
+        case (-1, 0, 0, -1): return .down
+        default: return .up
+        }
     }
 
     func detach() {
@@ -40,7 +61,7 @@ final class AmbientSampler {
         let time = output.itemTime(forHostTime: CACurrentMediaTime())
         guard output.hasNewPixelBuffer(forItemTime: time),
               let buffer = output.copyPixelBuffer(forItemTime: time, itemTimeForDisplay: nil),
-              let field = Self.field(from: CIImage(cvPixelBuffer: buffer)) else { return }
+              let field = Self.field(from: CIImage(cvPixelBuffer: buffer).oriented(orientation)) else { return }
         onFrame?(field)
     }
 
