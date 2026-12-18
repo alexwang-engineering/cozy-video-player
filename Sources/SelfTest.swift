@@ -22,6 +22,12 @@ enum SelfTest {
         check(!VideoKind.isVideo(URL(fileURLWithPath: "/tmp/a.txt")), "text file is refused")
         check(!VideoKind.isVideo(URL(string: "https://example.com/a.mp4")!), "web address is refused")
 
+        // Chapters
+        let parts = [Chapter(title: "Opening", start: 0), Chapter(title: "Middle", start: 240), Chapter(title: "End", start: 600)]
+        check(Chapter.current(at: 0, in: parts) == 0 && Chapter.current(at: 239, in: parts) == 0, "the first chapter plays until the second starts")
+        check(Chapter.current(at: 239.9, in: parts) == 1 && Chapter.current(at: 900, in: parts) == 2, "a jump that lands a hair early still counts as that chapter")
+        check(Chapter.current(at: 5, in: []) == nil, "no chapters, none playing")
+
         // Time
         check(formatTime(0) == "0:00", "zero seconds")
         check(formatTime(123.9) == "2:03", "minutes and seconds")

@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemValidation, NSWindowDelegate {
     private var window: NSWindow?
     private var root: RootView?
+    private lazy var chapters = ChaptersMenu { [weak self] in self?.root?.player }
     private let recent = RecentFiles()
     private var pendingFile: URL?
 
@@ -91,6 +92,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         playback.addItem(.separator())
         playback.addItem(item("Volume Up", #selector(volumeUp), arrow(NSUpArrowFunctionKey), []))
         playback.addItem(item("Volume Down", #selector(volumeDown), arrow(NSDownArrowFunctionKey), []))
+        let chaptersItem = NSMenuItem(title: "Chapters", action: nil, keyEquivalent: "")
+        chaptersItem.submenu = chapters.menu
+        playback.addItem(chaptersItem)
         playback.addItem(.separator())
         let speedItem = NSMenuItem(title: "Speed", action: nil, keyEquivalent: "")
         let speedMenu = NSMenu(title: "Speed")
