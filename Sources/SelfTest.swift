@@ -52,6 +52,7 @@ enum SelfTest {
                        now: Date(timeIntervalSince1970: Double(i)))
         }
         check(store.position(for: URL(fileURLWithPath: "/tmp/v0.mp4")) == nil, "oldest positions are dropped at the limit")
+        check(ResumeStore.badEntrySample(), "one bad saved entry does not lose the others")
         check(store.position(for: URL(fileURLWithPath: "/tmp/v\(ResumeStore.limit + 4).mp4")) == 60, "newest position is kept")
 
         // Recent files
