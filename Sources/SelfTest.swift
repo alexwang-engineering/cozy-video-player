@@ -93,6 +93,13 @@ enum SelfTest {
         check(cues.first == SubtitleCue(start: 1, end: 3.5, text: "Hello there"), "times and tags handled")
         check(Subtitles.cue(at: 2, in: cues)?.text == "Hello there", "cue shown inside its time")
         check(Subtitles.cue(at: 3.7, in: cues) == nil, "nothing shown between cues")
+        // a delay of +1 s shows the 1–3.5 s line from 2 s to 4.5 s
+        check(Subtitles.cue(at: 4.0 - 1.0, in: cues)?.text == "Hello there" && Subtitles.cue(at: 1.5 - 1.0, in: cues) == nil,
+              "subtitle delay moves every line later")
+        check(Subtitles.steppedDelay(0.2, later: false) == 0.1 && Subtitles.steppedDelay(59.95, later: true) == 60
+              && Subtitles.steppedDelay(-0.05, later: true) == 0.1, "subtitle delay steps by a tenth, within a minute")
+        check(Subtitles.delayLabel(0.3) == "Subtitles 0.3 s later" && Subtitles.delayLabel(-1) == "Subtitles 1.0 s earlier",
+              "subtitle delay is said in plain words")
         check(Subtitles.cue(at: 4.5, in: cues)?.text == "Second line\nand more", "two-line cue")
         let vtt = "WEBVTT\n\n00:01.000 --> 00:02.000 align:start\n{\\an8}Top\n"
         check(Subtitles.parse(vtt).first == SubtitleCue(start: 1, end: 2, text: "Top"), "vtt file with settings")

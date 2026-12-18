@@ -233,6 +233,19 @@ enum Subtitles {
         return out
     }
 
+    /// Subtitle files found online are often out of step by a fixed amount: a positive delay
+    /// shows each line later. Steps of a tenth of a second, kept within a minute either way.
+    static let delayStep = 0.1
+    static func steppedDelay(_ delay: Double, later: Bool) -> Double {
+        let next = ((delay + (later ? delayStep : -delayStep)) * 10).rounded() / 10
+        return min(60, max(-60, next))
+    }
+
+    static func delayLabel(_ delay: Double) -> String {
+        if delay == 0 { return "Subtitles in step with the video" }
+        return String(format: "Subtitles %.1f s %@", abs(delay), delay > 0 ? "later" : "earlier")
+    }
+
     /// The cue showing at a moment, if any.
     static func cue(at time: Double, in cues: [SubtitleCue]) -> SubtitleCue? {
         var low = 0, high = cues.count - 1, found = -1
