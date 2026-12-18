@@ -5,7 +5,8 @@ import AVFoundation
 enum GoToTime {
     /// Seconds for "h:mm:ss", "m:ss" or plain seconds; nil for anything else.
     static func seconds(from text: String) -> Double? {
-        let parts = text.trimmingCharacters(in: .whitespaces).split(separator: ":", omittingEmptySubsequences: false)
+        // a Chinese or Japanese input method types full-width "１２：３０": read it as 12:30
+        let parts = text.precomposedStringWithCompatibilityMapping.trimmingCharacters(in: .whitespaces).split(separator: ":", omittingEmptySubsequences: false)
         guard (1...3).contains(parts.count) else { return nil }
         var total = 0.0
         for (index, part) in parts.enumerated() {
