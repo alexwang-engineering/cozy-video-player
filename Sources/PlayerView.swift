@@ -421,6 +421,7 @@ final class RootView: NSView {
     @objc func closeVideo() {
         guard hasVideo else { return }
         player.pause()
+        endSleepFade()
         rememberPosition()
         showStart()
     }
@@ -543,7 +544,9 @@ final class RootView: NSView {
         note("Sleep timer: stopped at the end. Good night.")
     }
 
-    private func endSleepFade() {
+    /// Puts back the volume a fade lowered. Also on leaving a video or quitting mid-fade,
+    /// or the lowered volume would stay (and be remembered for the next launch).
+    func endSleepFade() {
         guard let volume = volumeBeforeFade else { return }
         player.volume = volume
         volumeBeforeFade = nil
