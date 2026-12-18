@@ -25,8 +25,6 @@ final class RootView: NSView {
     private(set) var subtitleFile: URL?
     private var cues: [SubtitleCue] = []
     private var currentCueText: String?
-    /// Turned off with Subtitles Off, so the next episode doesn't switch them on again by itself.
-    private var subtitlesWanted = true
     private var statusObservation: NSKeyValueObservation?
     private var playingObservation: NSKeyValueObservation?
     private var clockObserver: Any?
@@ -34,6 +32,8 @@ final class RootView: NSView {
     private var idleTimer: Timer?
     private var noteTimer: Timer?
     private var chromeShown = true
+    /// Turned off with Subtitles Off, so the next episode doesn't switch them on again by itself.
+    private var subtitlesWanted = true
     private var isFullScreen = false
     private var videoSize = CGSize(width: 16, height: 9)
 
@@ -463,9 +463,9 @@ final class RootView: NSView {
             note("“\(file.lastPathComponent)” has no subtitles this player can read.")
             return
         }
+        subtitlesWanted = true
         cues = loaded
         subtitleFile = file
-        subtitlesWanted = true
         renderSubtitle(Subtitles.cue(at: player.currentTime().seconds, in: cues)?.text)
         if announce { note("Subtitles from \(file.lastPathComponent)") }
     }
