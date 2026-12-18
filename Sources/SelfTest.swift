@@ -96,6 +96,13 @@ enum SelfTest {
         check(Subtitles.cue(at: 4.5, in: cues)?.text == "Second line\nand more", "two-line cue")
         let vtt = "WEBVTT\n\n00:01.000 --> 00:02.000 align:start\n{\\an8}Top\n"
         check(Subtitles.parse(vtt).first == SubtitleCue(start: 1, end: 2, text: "Top"), "vtt file with settings")
+        let spaced = "1\n00:00:01,000 --> 00:00:02,000\nOne\n \n2\n00:00:03,000 --> 00:00:04,000\nTwo\n"
+        check(Subtitles.parse(spaced).map(\.text) == ["One", "Two"], "a blank line holding a space still ends a cue")
+        check(Subtitles.stripTags("<b>a</b> < b {laughs} {\\an8}c") == "a < b {laughs} c"
+              && Subtitles.stripTags("if a<b then stop") == "if a<b then stop", "only real tags are removed")
+        let subtitleNames = ["Episode 1.mp4", "Episode 10.srt", "Episode 1.en.srt", "episode 1.SRT", "Episode 12.vtt", "Episode 1 notes.txt"]
+        check(Subtitles.sidecarNames(for: "Episode 1", in: subtitleNames) == ["episode 1.SRT", "Episode 1.en.srt"], "episode 1 does not take episode 10's subtitles")
+        check(Subtitles.sidecarNames(for: "Episode 2", in: subtitleNames).isEmpty, "no subtitles found when none match")
         let chinese = "1\n00:00:01,000 --> 00:00:02,000\n你好\n"
         let gb = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(CFStringEncodings.GB_18030_2000.rawValue)))
         if let data = chinese.data(using: gb) {

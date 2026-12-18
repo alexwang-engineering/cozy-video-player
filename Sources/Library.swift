@@ -194,10 +194,18 @@ enum Subtitles {
 
     static func parse(_ text: String) -> [SubtitleCue] {
         let normalised = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
+        // A blank line ends a cue, including one that holds only spaces or tabs,
+        // which some subtitle editors write.
+        var blocks: [[String]] = [[]]
+        for line in normalised.components(separatedBy: "\n") {
+            if line.trimmingCharacters(in: .whitespaces).isEmpty {
+                if !(blocks.last?.isEmpty ?? true) { blocks.append([]) }
+            } else {
+                blocks[blocks.count - 1].append(line)
+            }
+        }
         var cues: [SubtitleCue] = []
-        for block in normalised.components(separatedBy: "\n\n") {
-            let lines = block.components(separatedBy: "\n")
-                .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        for lines in blocks {
             guard let timing = lines.firstIndex(where: { $0.contains("-->") }) else { continue }
             let parts = lines[timing].components(separatedBy: "-->")
             guard parts.count == 2, let start = time(parts[0]), let end = time(parts[1]), end > start else { continue }
@@ -221,14 +229,23 @@ enum Subtitles {
         return total
     }
 
-    /// Removes <i>, <font …> and {\an8}-style tags.
+    /// Removes <i>, </font>, <font …> and {\an8}-style tags. A "<" or "{" that does
+    /// not start a tag ("a < b", "{laughs}") is kept as written.
     static func stripTags(_ text: String) -> String {
+        let characters = Array(text)
         var out = ""
-        var inside = false
-        for character in text {
-            if character == "<" || character == "{" { inside = true; continue }
-            if character == ">" || character == "}" { inside = false; continue }
-            if !inside { out.append(character) }
+        var closing: Character? = nil
+        for (index, character) in characters.enumerated() {
+            if let end = closing {
+                if character == end { closing = nil }
+                continue
+            }
+            let next: Character? = index + 1 < characters.count ? characters[index + 1] : nil
+            // a tag only if it is closed later on: "if a<b then stop" keeps its words
+            let closes = { (end: Character) in characters[(index + 1)...].contains(end) }
+            if character == "<", let next, next.isLetter || next == "/", closes(">") { closing = ">"; continue }
+            if character == "{", next == "\\", closes("}") { closing = "}"; continue }
+            out.append(character)
         }
         return out
     }
@@ -253,13 +270,21 @@ enum Subtitles {
         let folder = video.deletingLastPathComponent()
         let base = video.deletingPathExtension().lastPathComponent
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) else { return [] }
+        return sidecarNames(for: base, in: names).map { folder.appendingPathComponent($0) }
+    }
+
+    /// The subtitle names that belong to a video called `base`, shortest first.
+    /// "Episode 1.srt" and "Episode 1.en.srt" belong to "Episode 1";
+    /// "Episode 10.srt" does not.
+    static func sidecarNames(for base: String, in names: [String]) -> [String] {
+        let wanted = base.lowercased()
         return names
             .filter { name in
-                extensions.contains((name as NSString).pathExtension.lowercased())
-                    && (name as NSString).deletingPathExtension.hasPrefix(base)
+                guard extensions.contains((name as NSString).pathExtension.lowercased()) else { return false }
+                let stem = (name as NSString).deletingPathExtension.lowercased()
+                return stem == wanted || stem.hasPrefix(wanted + ".")
             }
             .sorted { $0.count < $1.count }
-            .map { folder.appendingPathComponent($0) }
     }
 
     static func load(_ url: URL) -> [SubtitleCue]? {
