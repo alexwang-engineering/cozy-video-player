@@ -39,6 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
     func applicationWillTerminate(_ notification: Notification) {
+        root?.endSleepFade()
         root?.rememberPosition()
     }
 
@@ -104,6 +105,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         playback.addItem(.separator())
         playback.addItem(item("Next Video in Folder", #selector(playNextInFolder), arrow(NSRightArrowFunctionKey), [.command]))
         playback.addItem(item("Play Next Episode Automatically", #selector(toggleAutoNext), "", []))
+        let sleepItem = NSMenuItem(title: "Sleep Timer", action: nil, keyEquivalent: "")
+        let sleepMenu = NSMenu(title: "Sleep Timer")
+        for choice in SleepTimer.choices {
+            let entry = item(SleepTimer.label(choice), #selector(chooseSleep(_:)), "", [])
+            entry.tag = choice
+            sleepMenu.addItem(entry)
+        }
+        sleepItem.submenu = sleepMenu
+        playback.addItem(sleepItem)
         add(playback, to: main)
 
         let subtitles = NSMenu(title: "Subtitles")
@@ -168,6 +178,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         case #selector(toggleAutoNext): menuItem.state = Prefs.flag(Prefs.autoNext) ? .on : .off
         default: break
         }
+        if menuItem.action == #selector(chooseSleep(_:)) {
+            menuItem.state = menuItem.tag == (root?.sleepChoice ?? 0) ? .on : .off
+        }
         if menuItem.action == #selector(chooseSpeed(_:)) {
             menuItem.state = Playback.speeds[menuItem.tag] == (root?.speed ?? 1) ? .on : .off
         }
@@ -194,6 +207,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     @objc private func volumeUp() { root?.volumeUp() }
     @objc private func volumeDown() { root?.volumeDown() }
     @objc private func chooseSpeed(_ sender: NSMenuItem) { root?.setSpeed(Playback.speeds[sender.tag]) }
+    @objc private func chooseSleep(_ sender: NSMenuItem) { root?.setSleep(sender.tag) }
     @objc private func closeVideo() { root?.closeVideo() }
     @objc private func playNextInFolder() { root?.playNextInFolder() }
     @objc private func toggleAutoNext() { Prefs.toggle(Prefs.autoNext) }
