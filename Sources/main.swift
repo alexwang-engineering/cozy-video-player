@@ -125,6 +125,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         windowMenu.addItem(NSMenuItem(title: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m"))
         add(windowMenu, to: main)
         NSApp.windowsMenu = windowMenu
+        GoToTime.install(in: main) { [weak self] in self?.root }
 
         NSApp.mainMenu = main
     }
