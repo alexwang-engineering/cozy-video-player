@@ -21,6 +21,7 @@ final class RootView: NSView {
     private let recent = RecentFiles()
     private let ambient = AmbientSampler()
     private(set) var currentURL: URL?
+    private var audioGroup: AVMediaSelectionGroup?
     private(set) var speed: Float = 1.0
     private(set) var subtitleFile: URL?
     private var cues: [SubtitleCue] = []
@@ -320,6 +321,12 @@ final class RootView: NSView {
             self?.videoFinished()
         }
         player.replaceCurrentItem(with: item)
+        audioGroup = nil
+        Task { @MainActor [weak self] in
+            let group = try? await item.asset.loadMediaSelectionGroup(for: .audible)
+            guard let self, self.player.currentItem === item else { return }
+            self.audioGroup = group
+        }
 
         cues = []
         subtitleFile = nil
@@ -552,6 +559,26 @@ final class RootView: NSView {
         guard let url = droppedFile(sender.draggingPasteboard) else { return false }
         if VideoKind.isVideo(url) { loadVideo(url) } else { useSubtitles(url, announce: true) }
         return true
+    }
+
+    // MARK: Audio tracks (a film with a dubbed and an original soundtrack, say)
+
+    /// The soundtracks to choose from, with the one playing marked; empty when there is only one.
+    var audioChoices: [(name: String, playing: Bool)] {
+        guard let group = audioGroup, group.options.count > 1, let item = player.currentItem else { return [] }
+        let playing = item.currentMediaSelection.selectedMediaOption(in: group)
+        return group.options.enumerated().map { i, option in (Self.trackName(option, number: i + 1), option == playing) }
+    }
+
+    func chooseAudio(_ index: Int) {
+        guard let group = audioGroup, group.options.indices.contains(index), let item = player.currentItem else { return }
+        item.select(group.options[index], in: group)
+        note("Audio: \(Self.trackName(group.options[index], number: index + 1))")
+    }
+
+    private static func trackName(_ option: AVMediaSelectionOption, number: Int) -> String {
+        let name = option.displayName(with: .current)
+        return name.isEmpty ? "Track \(number)" : name
     }
 
     // MARK: Picture of the window (for the README and CI)
