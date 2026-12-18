@@ -8,7 +8,8 @@ APP="build/Tonight.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-swiftc -O -swift-version 5 Sources/*.swift \
+# Built for the macOS that Info.plist promises (LSMinimumSystemVersion), not just the one doing the building.
+swiftc -O -swift-version 5 -target "$(uname -m)-apple-macos13.0" Sources/*.swift \
   -framework Cocoa -framework AVKit -framework AVFoundation \
   -o "$APP/Contents/MacOS/Tonight"
 
