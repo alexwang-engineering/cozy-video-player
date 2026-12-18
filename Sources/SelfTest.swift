@@ -109,6 +109,15 @@ enum SelfTest {
               "with none in your language, one with no language in its name comes first")
         check(Subtitles.sidecarNames(for: "Show", in: ["Show.English.srt", "Show.简体.srt"], preferring: ["en"]).first == "Show.English.srt",
               "a language written out in full is understood")
+        let scripts = ["Film.繁體.srt", "Film.简体.srt", "Film.srt"]
+        check(Subtitles.sidecarNames(for: "Film", in: scripts, preferring: ["zh-Hans-CN"]).first == "Film.简体.srt",
+              "Simplified Chinese before Traditional for someone who reads Simplified")
+        check(Subtitles.sidecarNames(for: "Film", in: scripts, preferring: ["zh-Hant-TW"]).first == "Film.繁體.srt",
+              "Traditional Chinese before Simplified for someone who reads Traditional")
+        check(Subtitles.sidecarNames(for: "Film", in: ["Film.srt", "Film.cht.srt"], preferring: ["zh-Hans-CN"]).first == "Film.cht.srt",
+              "Chinese in the other script still comes before a file with no language")
+        check(Subtitles.sidecarNames(for: "Film", in: ["Film.en.srt", "Film.日本語.srt"], preferring: ["ja-JP", "en"]).first == "Film.日本語.srt",
+              "Japanese written as 日本語 is understood")
         let chinese = "1\n00:00:01,000 --> 00:00:02,000\n你好\n"
         let gb = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(CFStringEncodings.GB_18030_2000.rawValue)))
         if let data = chinese.data(using: gb) {

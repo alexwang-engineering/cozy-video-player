@@ -285,22 +285,35 @@ enum Subtitles {
         func rank(_ name: String) -> Int {
             let tag = String((name as NSString).deletingPathExtension.lowercased().dropFirst(wanted.count))
             let parts = Set(tag.split(whereSeparator: { ".-_& ".contains($0) }).map(String.init))
-            if parts.isEmpty { return languages.count }
-            return languages.firstIndex { !languageNames($0).isDisjoint(with: parts) } ?? languages.count + 1
+            if parts.isEmpty { return languages.count * 2 }
+            // a file in the script you read (简体 for zh-Hans) before one in the other script (繁體)
+            for (i, language) in languages.enumerated() {
+                if !languageNames(language).isDisjoint(with: parts) { return i * 2 }
+                if !languageNames(language, anyScript: true).isDisjoint(with: parts) { return i * 2 + 1 }
+            }
+            return languages.count * 2 + 1
         }
         return matching.sorted { (rank($0), $0.count) < (rank($1), $1.count) }
     }
 
-    /// What subtitle files call a language in their names: "en", "eng", "english"; for Chinese also "chs", "简体" and the like.
-    static func languageNames(_ identifier: String) -> Set<String> {
+    /// What subtitle files call a language in their names: "en", "eng", "english"; for Chinese also "chs",
+    /// "简体" and the like, only those of the script you read unless `anyScript`; for Japanese "jpn", "日本語".
+    static func languageNames(_ identifier: String, anyScript: Bool = false) -> Set<String> {
         let language = Locale(identifier: identifier).language
         guard let code = language.languageCode else { return [] }
         var names: Set<String> = [code.identifier.lowercased()]
         if let three = code.identifier(.alpha3) { names.insert(three.lowercased()) }
         if let english = Locale(identifier: "en").localizedString(forLanguageCode: code.identifier) { names.insert(english.lowercased()) }
         if code.identifier == "zh" {
-            names.formUnion(["chs", "cht", "sc", "tc", "chi", "zho", "cn", "gb", "big5", "hans", "hant", "简体", "繁体", "中文", "简中", "繁中"])
+            names.formUnion(["chi", "zho", "中文", "中字"])
+            let simplified: Set<String> = ["chs", "sc", "cn", "gb", "hans", "简体", "簡體", "简中", "簡中", "简"]
+            let traditional: Set<String> = ["cht", "tc", "tw", "hk", "big5", "hant", "繁体", "繁體", "繁中", "繁"]
+            let region = language.region?.identifier
+            let readsTraditional = language.script?.identifier == "Hant" || ["TW", "HK", "MO"].contains(region ?? "")
+            if anyScript { names.formUnion(simplified.union(traditional)) }
+            else { names.formUnion(readsTraditional ? traditional : simplified) }
         }
+        if code.identifier == "ja" { names.formUnion(["jp", "jap", "日本語", "日语", "日文", "日字"]) }
         return names
     }
 
