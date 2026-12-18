@@ -11,7 +11,7 @@ enum VideoKind {
     static let all: Set<String> = wellSupported.union(mayWork)
 
     static func isVideo(_ url: URL) -> Bool {
-        url.isFileURL && isVideoName(url.lastPathComponent)
+        url.isFileURL && isVideoName(resolved(url).lastPathComponent)
     }
 
     static func isVideoName(_ name: String) -> Bool {
