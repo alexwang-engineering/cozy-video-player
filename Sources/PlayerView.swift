@@ -237,7 +237,8 @@ final class RootView: NSView {
 
     func setFullScreen(_ on: Bool) {
         isFullScreen = on
-        chromeViews.forEach { $0.isHidden = on }
+        // the title and status line belong to a playing video, never to the Tonight screen
+        chromeViews.forEach { $0.isHidden = on || !hasVideo }
         needsLayout = true
     }
 
@@ -259,6 +260,10 @@ final class RootView: NSView {
         window?.title = "Tonight"
 
         tonight.reload(entries: message == nil ? resume.entries() : [], message: message)
+        if message == nil {
+            let keep = resume.entries().map(\.path)
+            DispatchQueue.global(qos: .utility).async { Thumbnails.prune(keeping: keep) }
+        }
         tonight.isHidden = false
         sky.isHidden = false
         NSAnimationContext.runAnimationGroup({ context in
@@ -308,7 +313,6 @@ final class RootView: NSView {
         rememberPosition()
         nextUp.hide()
         currentURL = url
-        recent.note(url)
 
         let item = AVPlayerItem(url: url)
         ambient.attach(to: item)
@@ -328,7 +332,7 @@ final class RootView: NSView {
 
         // Light the window with the frame where this video stopped, before the first new frame arrives.
         let start = resume.position(for: url) ?? 0
-        Thumbnails.load(path: url.path, position: start) { [weak self] image in
+        Thumbnails.load(path: ResumeStore.key(url), position: start) { [weak self] image in
             guard let self, self.currentURL == url, let image, let soft = AmbientSampler.field(from: image) else { return }
             self.field.show(soft, animated: true)
         }
@@ -357,6 +361,7 @@ final class RootView: NSView {
         guard item === player.currentItem, let url = currentURL else { return }
         switch item.status {
         case .readyToPlay:
+            recent.note(url)   // only videos that really play go into Open Recent
             let size = item.presentationSize
             if size.width > 0, size.height > 0 { videoSize = size; needsLayout = true }
             var message = ""
@@ -382,7 +387,7 @@ final class RootView: NSView {
     private func videoFinished() {
         guard let url = currentURL else { return }
         resume.forget(url)
-        Thumbnails.forget(path: url.path)
+        Thumbnails.forget(path: ResumeStore.key(url))
         if let next = Series.next(after: url) {
             nextUp.show(next: next, seconds: Prefs.flag(Prefs.autoNext) ? 8 : 0)
             needsLayout = true

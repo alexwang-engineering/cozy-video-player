@@ -72,6 +72,8 @@ enum SelfTest {
         check(timeLeftLabel(position: 3570, duration: 3600) == "Under a minute left", "last minute")
         check(timeLeftLabel(position: 723, duration: 0) == "Stopped at 12:03", "unknown length")
         check(stableKey("/a/b.mp4") == stableKey("/a/b.mp4") && stableKey("/a/b.mp4") != stableKey("/a/c.mp4"), "stable key")
+        let frames = ["\(stableKey("/v/a.mp4"))-120.jpg", "\(stableKey("/v/b.mp4"))-30.jpg", "\(stableKey("/v/a.mp4"))-600.jpg", "stray.jpg"]
+        check(Thumbnails.stale(names: frames, keeping: ["/v/a.mp4"]) == [frames[1], frames[3]], "saved frames of videos no longer on Tonight are cleared")
 
         // Continue watching
         let shelfStore = ResumeStore(defaults: defaults)
