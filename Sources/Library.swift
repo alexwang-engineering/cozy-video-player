@@ -7,7 +7,8 @@ enum VideoKind {
     /// Containers macOS plays reliably.
     static let wellSupported: Set<String> = ["mp4", "m4v", "mov"]
     /// Containers that open, but only when macOS can decode what is inside.
-    static let mayWork: Set<String> = ["avi", "mkv", "webm"]
+    static let mayWork: Set<String> = ["avi", "mkv", "webm",
+                                       "3gp", "mpg", "mpeg", "ts", "mts", "m2ts"]   // phones, DVDs, camcorders (AVCHD)
     static let all: Set<String> = wellSupported.union(mayWork)
 
     static func isVideo(_ url: URL) -> Bool {
