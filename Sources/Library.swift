@@ -201,7 +201,7 @@ enum Subtitles {
             guard let timing = lines.firstIndex(where: { $0.contains("-->") }) else { continue }
             let parts = lines[timing].components(separatedBy: "-->")
             guard parts.count == 2, let start = time(parts[0]), let end = time(parts[1]), end > start else { continue }
-            let body = stripTags(lines[(timing + 1)...].joined(separator: "\n"))
+            let body = decodeEntities(stripTags(lines[(timing + 1)...].joined(separator: "\n")))
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             if !body.isEmpty { cues.append(SubtitleCue(start: start, end: end, text: body)) }
         }
@@ -246,6 +246,16 @@ enum Subtitles {
             index -= 1
         }
         return nil
+    }
+
+    /// WebVTT writes "&", "<" and ">" in the text as "&amp;", "&lt;" and "&gt;", and many files
+    /// use "&nbsp;" and "&quot;" too: show the characters, not the codes.
+    static func decodeEntities(_ text: String) -> String {
+        guard text.contains("&") else { return text }
+        let named = ["&lt;": "<", "&gt;": ">", "&nbsp;": "\u{00A0}", "&quot;": "\"", "&apos;": "'",
+                     "&lrm;": "\u{200E}", "&rlm;": "\u{200F}", "&#39;": "'"]
+        let out = named.reduce(text) { $0.replacingOccurrences(of: $1.key, with: $1.value) }
+        return out.replacingOccurrences(of: "&amp;", with: "&")   // last, so "&amp;lt;" stays "&lt;"
     }
 
     /// Subtitle files next to a video: "Film.srt", "Film.en.srt", "Film.zh.vtt".
