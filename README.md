@@ -10,7 +10,8 @@
 A Mac video player for the videos you already have, made for the evening.
 
 When you open it, it draws the rest of your evening as a line. Every video you
-stopped part-way through is a bar that starts at "now" and is as long as the
+stopped part-way through (at least 5 seconds in, with at least 15 seconds to
+go) is a bar that starts at "now" and is as long as the
 time it has left, with the clock time it would end, so you can see at a glance
 what you can still finish before bed. When a video plays, there is nothing
 around it but its own light.
@@ -115,7 +116,9 @@ the light and brings back the title, the time left and when it would end:
 Keyboard: Space plays or pauses, Left and Right skip 10 seconds, Up and Down
 change the volume, Command-Right opens the next video in the folder,
 Command-Delete goes back to Tonight. Speed goes from 0.5× to 2×. Full screen and
-picture in picture work.
+picture in picture work. Command-O opens a video (File › Open Recent keeps the
+last 8), Shift-Command-S chooses a subtitle file, Shift-Command-+ and
+Shift-Command-− resize the subtitles, and Control-Command-F is full screen.
 
 ### Next episode
 
