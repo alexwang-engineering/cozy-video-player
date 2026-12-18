@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     private var root: RootView?
     private let recent = RecentFiles()
     private var pendingFile: URL?
+    private let floatOnTop = FloatOnTop()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
@@ -27,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         window.delegate = self
         window.setFrameAutosaveName("TonightMainWindow")
         if !window.setFrameUsingName("TonightMainWindow") { window.center() }
+        floatOnTop.apply(to: window)
         window.makeKeyAndOrderFront(nil)
 
         self.root = root
@@ -123,6 +125,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
         let windowMenu = NSMenu(title: "Window")
         windowMenu.addItem(NSMenuItem(title: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m"))
+        windowMenu.addItem(floatOnTop.menuItem())
         add(windowMenu, to: main)
         NSApp.windowsMenu = windowMenu
 

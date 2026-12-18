@@ -27,6 +27,7 @@ enum SelfTest {
         check(formatTime(123.9) == "2:03", "minutes and seconds")
         check(formatTime(3723) == "1:02:03", "hours")
         check(formatTime(.nan) == "0:00", "not-a-number is shown as zero")
+        check(FloatOnTop.level(true) == .floating && FloatOnTop.level(false) == .normal, "float on top uses the floating window level")
 
         // Speed, volume and skipping
         check(Playback.speedLabel(1.0) == "Normal", "normal speed label")
