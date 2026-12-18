@@ -118,6 +118,7 @@ enum SelfTest {
         check(assCues.count == 2, "two cues read from an .ass file, comments left out")
         check(assCues.first == SubtitleCue(start: 1, end: 2.5, text: "你好\n世界\nHello world"), ".ass line breaks, tags and two languages at once")
         check(assCues.last?.text == "Later, with a comma", ".ass text may hold commas")
+        check(Subtitles.parse(ass + "\nDialogue: 0,0:00:09.00,0:00:10.00,Default,,0,0,0,,{\\p1}m 0 0 l 100 0 100 50{\\p0}").count == 2, ".ass drawn shapes are not shown as text")
 
         // Tonight
         check(Tonight.pointsPerMinute(longest: 10, width: 700) == 14, "short bars keep the full scale")

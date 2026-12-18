@@ -228,6 +228,8 @@ enum Subtitles {
             // the text is the last field and may itself hold commas
             let fields = line.dropFirst(9).split(separator: ",", maxSplits: body, omittingEmptySubsequences: false).map(String.init)
             guard fields.count > max(start, end, body), let from = time(fields[start]), let to = time(fields[end]), to > from else { continue }
+            // {\p1}m 0 0 l 100 0… is a drawn shape, not words to show
+            guard fields[body].range(of: #"\\p[1-9]"#, options: .regularExpression) == nil else { continue }
             let words = stripTags(fields[body])
                 .replacingOccurrences(of: "\\N", with: "\n").replacingOccurrences(of: "\\n", with: "\n")
                 .replacingOccurrences(of: "\\h", with: "\u{00A0}")
