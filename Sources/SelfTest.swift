@@ -58,6 +58,7 @@ enum SelfTest {
         let recent = RecentFiles(defaults: defaults)
         for i in 0..<10 { recent.note(URL(fileURLWithPath: "/tmp/r\(i).mp4")) }
         check(recent.paths.count == RecentFiles.limit, "recent list is capped")
+        check(Subtitles.overlapSample(), "overlapping subtitles all show")
         check(recent.paths.first == "/tmp/r9.mp4", "newest file is first")
         recent.note(URL(fileURLWithPath: "/tmp/r5.mp4"))
         check(recent.paths.first == "/tmp/r5.mp4" && recent.paths.filter { $0 == "/tmp/r5.mp4" }.count == 1,

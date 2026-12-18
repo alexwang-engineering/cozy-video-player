@@ -235,17 +235,19 @@ enum Subtitles {
 
     /// The cue showing at a moment, if any.
     static func cue(at time: Double, in cues: [SubtitleCue]) -> SubtitleCue? {
+        // Bilingual subtitles are often two cues with the same start: both show. A cue that only
+        // runs on into the next one (loose timing) gives way to it, as before.
         var low = 0, high = cues.count - 1, found = -1
         while low <= high {
             let mid = (low + high) / 2
             if cues[mid].start <= time { found = mid; low = mid + 1 } else { high = mid - 1 }
         }
-        var index = found
-        while index >= 0 && index >= found - 3 {
-            if cues[index].end > time { return cues[index] }
-            index -= 1
-        }
-        return nil
+        guard found >= 0 else { return nil }
+        guard let latest = cues[max(0, found - 7)...found].last(where: { $0.end > time }) else { return nil }
+        let together = cues[max(0, found - 7)...found].filter { $0.end > time && abs($0.start - latest.start) < 0.05 }
+        guard together.count > 1 else { return latest }
+        return SubtitleCue(start: latest.start, end: together.map(\.end).min() ?? latest.end,
+                           text: together.map(\.text).joined(separator: "\n"))
     }
 
     /// Subtitle files next to a video: "Film.srt", "Film.en.srt", "Film.zh.vtt".
