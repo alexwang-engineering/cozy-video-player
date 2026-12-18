@@ -281,7 +281,7 @@ final class RootView: NSView {
 
     @objc func openVideoPanel() {
         let panel = NSOpenPanel()
-        panel.title = "Choose a video"
+        panel.title = "Open a video"
         panel.prompt = "Open"
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
