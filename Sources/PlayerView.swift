@@ -106,6 +106,12 @@ final class RootView: NSView {
         clockObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.1, preferredTimescale: 600), queue: .main) { [weak self] time in
             self?.tick(time.seconds)
         }
+        // The player's clock stands still while paused, but "ends 21:46" moves on with the real one.
+        let pausedClock = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
+            guard let self, self.hasVideo, !self.isPlaying else { return }
+            self.updateInfo()
+        }
+        pausedClock.tolerance = 2
         playingObservation = player.observe(\.timeControlStatus, options: [.new]) { [weak self] _, _ in
             DispatchQueue.main.async { self?.playingChanged() }
         }
