@@ -27,6 +27,7 @@ final class RootView: NSView {
     private var currentCueText: String?
     private var statusObservation: NSKeyValueObservation?
     private var playingObservation: NSKeyValueObservation?
+    private var volumeObservation: NSKeyValueObservation?
     private var clockObserver: Any?
     private var endObserver: NSObjectProtocol?
     private var idleTimer: Timer?
@@ -66,6 +67,11 @@ final class RootView: NSView {
         }
         tonight.onChoose = { [weak self] in self?.openVideoPanel() }
 
+        // the volume carries over between launches; KVO also catches the slider in the controls
+        player.volume = Playback.startVolume(saved: UserDefaults.standard.double(forKey: Prefs.volume))
+        volumeObservation = player.observe(\.volume, options: [.new]) { player, _ in
+            UserDefaults.standard.set(Double(player.volume), forKey: Prefs.volume)
+        }
         playerView.player = player
         playerView.controlsStyle = .floating
         playerView.videoGravity = .resizeAspect
