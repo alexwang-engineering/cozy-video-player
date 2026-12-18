@@ -103,6 +103,21 @@ enum SelfTest {
         } else {
             check(false, "could not make a GB18030 sample")
         }
+        let ass = """
+        [Script Info]
+        Title: Sample
+
+        [Events]
+        Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+        Comment: 0,0:00:00.00,0:00:09.00,Default,,0,0,0,,not shown
+        Dialogue: 0,0:00:03.00,0:00:04.00,Default,,0,0,0,,Later, with a comma
+        Dialogue: 0,0:00:01.00,0:00:02.50,CN,,0,0,0,,{\\an8}你好\\N世界
+        Dialogue: 0,0:00:01.00,0:00:02.50,EN,,0,0,0,,Hello {\\i1}world{\\i0}
+        """
+        let assCues = Subtitles.parse(ass)
+        check(assCues.count == 2, "two cues read from an .ass file, comments left out")
+        check(assCues.first == SubtitleCue(start: 1, end: 2.5, text: "你好\n世界\nHello world"), ".ass line breaks, tags and two languages at once")
+        check(assCues.last?.text == "Later, with a comma", ".ass text may hold commas")
 
         // Tonight
         check(Tonight.pointsPerMinute(longest: 10, width: 700) == 14, "short bars keep the full scale")
