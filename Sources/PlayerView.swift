@@ -113,8 +113,9 @@ final class RootView: NSView {
         ambient.onFrame = { [weak self] image in self?.field.show(image, animated: true) }
         // Closing the lid or sleeping the Mac pauses, so the video does not carry on by itself on waking.
         sleepObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
-            guard let self, self.hasVideo, self.isPlaying else { return }
-            self.togglePlay()   // pauses and saves the place
+            guard let self, self.hasVideo else { return }
+            self.nextUp.hide()   // and no countdown to the next episode while nobody is there
+            if self.isPlaying { self.togglePlay() }   // pauses and saves the place
         }
 
         showStart()
