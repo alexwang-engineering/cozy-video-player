@@ -533,13 +533,16 @@ final class RootView: NSView {
 
     // MARK: Drag and drop (a subtitle file can be dropped on a playing video too)
 
-    private func droppedFile(_ pasteboard: NSPasteboard) -> URL? {
+    /// `hovering`: only whether the drop would be taken, so a big folder isn't put in order on every drag.
+    private func droppedFile(_ pasteboard: NSPasteboard, hovering: Bool = false) -> URL? {
         let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
         // a video and its subtitle file dropped together: the video, whichever came first
         // (a subtitle file with the same name next to it is then picked up by itself)
         for url in urls {
             if (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
-                if let video = video(in: url) { return video }
+                if hovering, let names = try? FileManager.default.contentsOfDirectory(atPath: url.path) {
+                    if names.contains(where: VideoKind.isVideoName) { return url }
+                } else if let video = video(in: url) { return video }
             } else if VideoKind.isVideo(url) {
                 return url
             }
@@ -556,7 +559,7 @@ final class RootView: NSView {
     }
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        let accepted = droppedFile(sender.draggingPasteboard) != nil
+        let accepted = droppedFile(sender.draggingPasteboard, hovering: true) != nil
         dropRing.isHidden = !accepted
         return accepted ? .copy : []
     }
