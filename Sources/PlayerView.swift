@@ -60,9 +60,7 @@ final class RootView: NSView {
         tonight.onOpen = { [weak self] path in self?.loadVideo(URL(fileURLWithPath: path)) }
         tonight.onRemove = { [weak self] path in
             guard let self else { return }
-            self.resume.forget(URL(fileURLWithPath: path))
-            Thumbnails.forget(path: path)
-            self.showStart()
+            self.resume.remove(path, undoManager: self.window?.undoManager) { [weak self] in self?.showStart() }
         }
         tonight.onChoose = { [weak self] in self?.openVideoPanel() }
 

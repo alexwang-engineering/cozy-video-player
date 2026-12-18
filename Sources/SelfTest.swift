@@ -47,6 +47,7 @@ enum SelfTest {
         check(store.position(for: film) == 120, "saved position is read back")
         store.save(position: 598, duration: 600, for: film)
         check(store.position(for: film) == nil, "finishing a video forgets its position")
+        check(ResumeStore.undoRemoveSample(), "Undo puts a removed video back on Tonight")
         for i in 0..<(ResumeStore.limit + 5) {
             store.save(position: 60, duration: 600, for: URL(fileURLWithPath: "/tmp/v\(i).mp4"),
                        now: Date(timeIntervalSince1970: Double(i)))
