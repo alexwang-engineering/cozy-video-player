@@ -11,7 +11,7 @@ extension Series {
         guard isSeason(current),
               let siblings = try? FileManager.default.contentsOfDirectory(atPath: parent.path) else { return nil }
         let seasons = siblings.filter { isSeason($0) && template($0) == template(current) }
-            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+            .sorted { (number($0) ?? .max, $0) < (number($1) ?? .max, $1) }
         guard let index = seasons.firstIndex(of: current) else { return nil }
         for name in seasons.dropFirst(index + 1) {
             let next = parent.appendingPathComponent(name, isDirectory: true)
@@ -24,6 +24,19 @@ extension Series {
     }
 
     private static let numerals = Set("0123456789一二三四五六七八九十零两")
+
+    /// The season number in a folder name: "Season 10" → 10, "第十二季" → 12. Sorting by it keeps
+    /// 第二季 before 第十季 in every language, which Finder-style name sorting does not.
+    static func number(_ name: String) -> Int? {
+        if let digits = name.split(whereSeparator: { !$0.isASCII || !$0.isNumber }).first { return Int(digits) }
+        let values: [Character: Int] = ["零": 0, "一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9]
+        let run = name.drop { values[$0] == nil && $0 != "十" }.prefix { values[$0] != nil || $0 == "十" }
+        guard !run.isEmpty else { return nil }
+        guard let ten = run.firstIndex(of: "十") else { return run.reduce(0) { $0 * 10 + (values[$1] ?? 0) } }
+        let tens = run[..<ten].reduce(0) { $0 * 10 + (values[$1] ?? 0) }
+        let ones = run[run.index(after: ten)...].reduce(0) { $0 * 10 + (values[$1] ?? 0) }
+        return max(tens, 1) * 10 + ones
+    }
 
     private static func template(_ name: String) -> String {
         String(name.lowercased().filter { !numerals.contains($0) })
@@ -42,7 +55,7 @@ extension Series {
         let root = fm.temporaryDirectory.appendingPathComponent("tonight-seasons-\(UUID().uuidString)", isDirectory: true)
         defer { try? fm.removeItem(at: root) }
         for path in ["Show/Season 1/E1.mp4", "Show/Season 1/E2.mp4", "Show/Season 2/E1.mp4", "Show/Season 2/notes.txt",
-                     "Show/Season 10/E1.mp4", "Show/Extras/a.mp4", "剧/第一季/1.mp4", "剧/第二季/1.mp4",
+                     "Show/Season 10/E1.mp4", "Show/Extras/a.mp4", "剧/第一季/1.mp4", "剧/第二季/1.mp4", "剧/第三季/1.mp4", "剧/第十季/1.mp4",
                      "Trips/Trip 2019/a.mp4", "Trips/Trip 2020/a.mp4"] {
             let u = root.appendingPathComponent(path)
             try? fm.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -56,6 +69,9 @@ extension Series {
             && after("Show/Season 2/E1.mp4") == "Season 10/E1.mp4"
             && after("Show/Season 10/E1.mp4") == nil
             && after("剧/第一季/1.mp4") == "第二季/1.mp4"
+            && after("剧/第二季/1.mp4") == "第三季/1.mp4"
+            && after("剧/第三季/1.mp4") == "第十季/1.mp4"
+            && [("Season 10", 10), ("S02", 2), ("第十二季", 12), ("第二十季", 20), ("第九季", 9)].allSatisfy { number($0.0) == $0.1 }
             && after("Trips/Trip 2019/a.mp4") == nil
     }
 }
