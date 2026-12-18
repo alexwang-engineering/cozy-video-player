@@ -34,6 +34,7 @@ final class RootView: NSView {
     private var chromeShown = true
     private var isFullScreen = false
     private var videoSize = CGSize(width: 16, height: 9)
+    private var sleepObserver: NSObjectProtocol?
 
     var hasVideo: Bool { currentURL != nil }
     private var isPlaying: Bool { player.timeControlStatus != .paused }
@@ -110,6 +111,12 @@ final class RootView: NSView {
             DispatchQueue.main.async { self?.playingChanged() }
         }
         ambient.onFrame = { [weak self] image in self?.field.show(image, animated: true) }
+        // Closing the lid or sleeping the Mac pauses, so the video does not carry on by itself on waking.
+        sleepObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self, self.hasVideo else { return }
+            self.nextUp.hide()   // and no countdown to the next episode while nobody is there
+            if self.isPlaying { self.togglePlay() }   // pauses and saves the place
+        }
 
         showStart()
     }
