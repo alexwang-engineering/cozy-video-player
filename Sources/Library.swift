@@ -91,8 +91,10 @@ struct ResumeStore {
         return position >= 5 && duration - position >= 15
     }
 
+    /// Read entry by entry: one entry of the wrong shape (hand-edited, or from another version) is
+    /// skipped, rather than making the whole table unreadable and every place forgotten on the next save.
     private var table: [String: [String: Double]] {
-        defaults.dictionary(forKey: Self.key) as? [String: [String: Double]] ?? [:]
+        (defaults.dictionary(forKey: Self.key) ?? [:]).compactMapValues { $0 as? [String: Double] }
     }
 
     /// The same file can arrive as /tmp/… or /private/tmp/…, or through an alias folder; one key for all of them.
