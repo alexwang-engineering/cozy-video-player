@@ -360,7 +360,9 @@ final class RootView: NSView {
             let size = item.presentationSize
             if size.width > 0, size.height > 0 { videoSize = size; needsLayout = true }
             var message = ""
-            if let position = resume.position(for: url) {
+            if let position = resume.position(for: url), item.duration.seconds.isFinite, !ResumeStore.isWorthKeeping(position: position, duration: item.duration.seconds) {
+                resume.forget(url)   // the file is now shorter than where you stopped (a new cut, a re-download): start at the beginning
+            } else if let position = resume.position(for: url) {
                 // Exact, so a file with few key frames does not jump far past where you stopped.
                 player.seek(to: CMTime(seconds: position, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
                 message = "Carried on from \(formatTime(position))"
