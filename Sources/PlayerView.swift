@@ -31,10 +31,10 @@ final class RootView: NSView {
     private var endObserver: NSObjectProtocol?
     private var idleTimer: Timer?
     private var noteTimer: Timer?
-    private var sleepObserver: NSObjectProtocol?
     private var chromeShown = true
     private var isFullScreen = false
     private var videoSize = CGSize(width: 16, height: 9)
+    private var sleepObserver: NSObjectProtocol?
 
     var hasVideo: Bool { currentURL != nil }
     private var isPlaying: Bool { player.timeControlStatus != .paused }
