@@ -152,6 +152,17 @@ struct RecentFiles {
     }
 
     func clear() { defaults.removeObject(forKey: Self.key) }
+
+    /// Menu titles for `paths`: the file name, plus its folder when two files share a name
+    /// ("Episode 1.mp4 — Season 2"), so they can be told apart.
+    static func titles(for paths: [String]) -> [String] {
+        let names = paths.map { ($0 as NSString).lastPathComponent }
+        return zip(paths, names).map { path, name in
+            guard names.filter({ $0 == name }).count > 1 else { return name }
+            let folder = ((path as NSString).deletingLastPathComponent as NSString).lastPathComponent
+            return "\(name) \u{2014} \(folder)"
+        }
+    }
 }
 
 /// The next episode: the next video in the same folder, in the order Finder shows them.
